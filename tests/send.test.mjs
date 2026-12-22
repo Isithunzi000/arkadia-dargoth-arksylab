@@ -244,3 +244,55 @@ test('objects API throwing does not break plain speech or single-word szepnij', 
   assert.equal(sent.length, 2);
   assert.equal(decodeTail(eng, sent[1].command, 'szepnij karczmarzowi ').dec.text, 'i to dziala');
 });
+
+test('known target without message content gives NO_CONTENT_MSG (not recipientNotFound), zero sends, zero key derivations', async () => {
+  const eng = await getEng();
+  const send = await getSend();
+  const { deps, sent, printed, keyCalls } = makeDeps(eng);
+  const hook = send.createAsAshHook(deps);
+  const cases = [
+    'as powiedz do szarego dziarskiego czlowieka',
+    'as powiedz do karczmarz',
+    "as ' do karczmarz",
+    'as szepnij wlasciciel',
+    'as szepnij szaremu dziarskiemu czlowiekowi',
+    'as ppowiedz do karczmarz',
+    'as ppowiedz wesolo do karczmarz',
+    'as " do karczmarz',
+    'as "wesolo do karczmarz',
+    'ash powiedz do karczmarz',
+    'ash szepnij wlasciciel',
+    'ash ppowiedz wesolo do szarego dziarskiego czlowieka',
+    'as powiedz do ob_101',
+    'as szepnij @1',
+    'as szepnij ob_102',
+    'ash powiedz do @2',
+  ];
+  for (const c of cases) assert.equal(hook(c), null, c);
+  assert.equal(sent.length, 0, 'no command may reach game for missing content');
+  assert.equal(printed.length, cases.length);
+  for (const p of printed) {
+    assert.equal(p, 'Brak treści wiadomości — nic nie wysłano.', `expected missing-content message, got: ${p}`);
+  }
+  assert.equal(keyCalls(), 0, 'key must not be derived for locally refused sends');
+});
+
+test('recipient refusal stays for unknown single target without content and valid targeted sends stay intact', async () => {
+  const eng = await getEng();
+  const send = await getSend();
+  const { deps, sent, printed } = makeDeps(eng);
+  const hook = send.createAsAshHook(deps);
+
+  assert.equal(hook('as powiedz do nieznany-wyraz'), null);
+  assert.equal(sent.length, 0);
+  assert.equal(printed.length, 1);
+  assert.equal(printed[0], eng.engine.translate('error.recipientNotFound', { recipient: 'nieznany-wyraz' }, 'pl'));
+
+  assert.equal(hook('as powiedz do nieznany-wyraz tresc dla celu'), null);
+  assert.equal(hook('as powiedz do szarego dziarskiego czlowieka prawidlowa tresc'), null);
+  assert.equal(hook('ash ppowiedz wesolo do karczmarza haslowa tresc'), null);
+  assert.equal(sent.length, 3);
+  assert.equal(decodeTail(eng, sent[0].command, 'powiedz do nieznany-wyraz ').dec.text, 'tresc dla celu');
+  assert.equal(decodeTail(eng, sent[1].command, 'powiedz do szarego dziarskiego czlowieka ').dec.text, 'prawidlowa tresc');
+  assert.ok(sent[2].command.startsWith('ppowiedz wesolo do karczmarza '));
+});

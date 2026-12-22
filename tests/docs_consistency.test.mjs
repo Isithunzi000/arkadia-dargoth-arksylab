@@ -58,3 +58,9 @@ test('README reflects verified live installation constraints, menu ellipsis and 
   assert.ok(readme.includes('Access-Control-Allow-Origin'), 'README states CORS header required for ESM URL install');
   assert.ok(/przed (?:podziałem|dzieleniem)/.test(readme), 'README explains command hooks run before semicolon splitting');
 });
+
+test('README explains local refusal distinction between missing content and unknown target', () => {
+  const readme = readReadme();
+  assert.ok(readme.includes('Brak treści wiadomości — nic nie wysłano.'), 'README quotes exact missing-content refusal text');
+  assert.ok(/cel jest rozpoznany/.test(readme) && /brakuje treści/.test(readme), 'README distinguishes known target with missing content');
+});

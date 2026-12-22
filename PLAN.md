@@ -447,3 +447,38 @@ Sesja na czystym profilu przeglądarki, bez kierowania wypowiedzi do innych grac
    - Po wyłączeniu wpisu z URL i przeładowaniu strony wtyczka z ZIP działała jako **jedyna kopia**: dokładnie **2 hooki** z ID jej wpisu `editor_…` i **2 triggery** tagu `arksylab`. Poprawne przypadki imienia w wysyłce zdekodowane.
    - Pula dla bieżącego wielowyrazowego opisu z przymiotnikami wybrała z pamięci pełne frazy (na łączu poszły cele `szepnij <pełny Celownik frazy>` oraz `powiedz do <pełny Dopełniacz frazy>` — zweryfikowany początek komendy w ramkach WS; dekodowanie tego samego kodu potwierdzone na instancji URL).
    - Uwaga interpretacyjna: po `przedstaw sie` pula celów indeksuje bieżące `desc` obiektów (`ObjectManager` ma już imię zamiast dawnego opisu), więc sformułowanie starego opisu przymiotnikowego po poznaniu imienia nie musi trafiać w pulę fraz — jest to zgodne z projektem `buildPhrasePool` (nie błąd 1.0.1).
+
+## Etap E13 — poprawka komunikatu odmowy przy braku treści (1.0.1 → 1.0.2) (2026-12-22)
+
+### Zakres i decyzja
+
+- Dotyczy wyłącznie adaptera pluginu (`src/send.ts`); biblioteka `arksylab-js` pozostaje **zamrożona na 1.1.2** (commit `a555a07da85e37c78e2a44d47da03f8906f19baa`, obiekt tagu `v1.1.2` `619bdc45bcfcf4da41f1acc30d8a435989c2af55` — bez żadnych zmian).
+- `pickTarget` rozróżnia teraz dwa stany błędu: `'missing'` (cel nieznany lub pusty — brak rozpoznanego celu w puli i brak pary cel + treść) oraz `'no-content'` (cel rozpoznany: fraza z puli, słowo kluczowe, skrót `@`, token `ob_<num>`, ale brak treści po celu).
+- Wspólny pomocnik `refusePick` w `decideSend` mapuje `'no-content'` na istniejącą stałą `NO_CONTENT_MSG` (`Brak treści wiadomości — nic nie wysłano.`), a `'missing'` na dotychczasowy `error.recipientNotFound` — we wszystkich trzech gałęziach z celem (`szepnij`, `powiedz do`/`'` `do`, `ppowiedz`/`"` `do`).
+- Bez zmian pozostają:
+  - pojedyncze słowo spoza puli bez treści po `powiedz do` (np. `as powiedz do nieznany-wyraz`) → nadal `error.recipientNotFound` (istniejący kontrakt testowy),
+  - pojedyncze słowo spoza puli **z treścią** → nadal wysyłka z pojedynczym słowem jako celem (fallback), decyzję podejmuje gra,
+  - wszystkie poprawne wysyłki, odmowy `checkSend`, limit bajtów, kodowanie i dekodowanie.
+- Skutek uboczny użyteczny: przy lokalnej odmowie braku treści w trybie `ash` klucz hasła nie jest w ogóle wyprowadzany (`getKey` 0 wywołań — potwierdzone testem).
+
+### Dowód RED → GREEN (lokalnie, wyłącznie Node `v24.24.0`, nigdy CI dla RED)
+
+- **RED** (finalny plik `tests/send.test.mjs` skopiowany do czystego drzewa commita `66d315a9097a5919db965542b6e674aea14bde15` = `v1.0.1`, kod pluginu niezmieniony):
+  - `node --test tests/send.test.mjs`: **12 testów, 11 pass, 1 fail**, kod wyjścia `1`.
+  - Padający test: `known target without message content gives NO_CONTENT_MSG (not recipientNotFound), zero sends, zero key derivations` — asercja otrzymała `Brak istoty pasujacej do 'szarego' w tym miejscu.` zamiast `Brak treści wiadomości — nic nie wysłano.`.
+  - Test strażnika `recipient refusal stays for unknown single target without content and valid targeted sends stay intact` w RED **przeszedł**.
+  - Pierwszy przebieg na pełnym zestawie `1.0.1` z dodanymi testami przed poprawką: **126 testów, 125 pass, 1 fail**. (W jednym z 16 wejść testowych początkowo użyto formy nieobecnej w puli atrapy; po przebiegu ujednolicono wejścia testu do rzeczywistych wpisów puli atrapy — słowa kluczowe `karczmarz`/`wlasciciel` i pełne frazy przypadków — i ten ostateczny plik testowy ponownie zmierzono na czystym `v1.0.1` z wynikiem 11/12 powyżej.)
+- **GREEN** (ta sama sesja Node `v24.24.0`):
+  - `python3 scripts/vendor_library.py --verify-only` → `{"verified": 12}` (12 plików zgodnych z pinem),
+  - `npm run typecheck` (`tsc --noEmit`, strict) → 0 błędów,
+  - `npm run build` → sukces,
+  - `npm test` → **127 testów, 127 pass, 0 fail** (w tym `repo_hygiene` / `scanDirectory` bez naruszeń).
+- Testy w `tests/send.test.mjs` (2 nowe), wersja podbita w `plugin.json` (oba pola), `package.json`, `package-lock.json`, `index.ts`, asercjach `tests/repo_meta.test.mjs` i `tests/lifecycle.test.mjs` oraz linkach `README.md`; `tests/docs_consistency.test.mjs` sprawdza nowy opis komunikatów odmów w `README.md`.
+
+### Kontekst: wynik dwugraczowego testu na żywo wersji 1.0.1 (2026-12-22, zanonimizowany)
+
+Pełny zapis bez danych osobowych i nicków w `KONTEKST.md` pkt 7.14. W skrócie dla planu:
+- odbiór z drugiej postaci bez wtyczki: **63/63** pozycji z paczek A–H poprawnych (A 7 plain, B 8 otwartych dialektów, C 7 hasłowych, D 6 nośników otwartych, E 7 przy złym haśle odbiorcy, F 8 przy braku hasła odbiorcy i plain, G 12 nośników z przysłówkami i celami, H 8 przypadków brzegowych; 7+8+7+6+7+8+12+8 = 63); w H dodatkowo ucięte lub niepełne sylaby bez pełnej ramki nie zostały zdekodowane (0 fałszywych trafień);
+- wysyłka z wtyczki `as`/`ash` do postaci bez wtyczki: **15/15** dokładnych ciągów sylab i prefiksów serwera na stronie odbiorcy oraz **4/4** lokalnych odmów z 0 pakietów do gry;
+- bezpieczeństwo wyświetlania: treść z `<b>`/`<i>` wstawiona jako czysty tekst (0 utworzonych elementów HTML w DOM), właściwy kolor segmentu;
+- automatyczne zakończenie testu na osobnej wypowiedzi gracza (po autokorekcie dokładnie `Koniec.`), które nie reaguje na to słowo w środku zdania; czysty `zakoncz`, `isSocketOpen() === false`, lokalne `haslo reset` bez wycieku do telnetu, opcje `screen_width: 0` i `autocorrect: 1` niezmienione.

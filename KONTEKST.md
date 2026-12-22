@@ -357,3 +357,30 @@ Pomiary wykonano na wdrożonym kliencie Dargoth (`https://delwing.github.io/arka
 - `arksylab-dargoth-1.0.1.zip`: 67186 B, SHA-256 `7512ab1a42435afa3cf6f0b47b53ee711d58c6f5dbc53f9198feea63c0346bf9`.
 - Instalacja rekomendowana: ZIP w `Wtyczki` z menu `⋯`. Bezpośredni URL załącznika `.js` z GitHub Release pozostaje nieużywalny jako adres ESM (CORS + MIME) — udokumentowane w README. Biblioteka `arksylab-js` pozostaje zamrożona na `1.1.2` (commit `a555a07da85e37c78e2a44d47da03f8906f19baa`).
 - Ponowne testy na żywo wydania 1.0.1 (URL ESM z poprawnym serwerem oraz pojedynczy wpis z importu ZIP) potwierdziły poprawność poprawek learnera: pominięcie własnej postaci, małe litery zapytań (także po `przedstaw sie`), odstęp 1100 ms, 0 `Slucham?`/błędów/przecieków w tle oraz wybór pełnych wielowyrazowych fraz Celownika i Dopełniacza z puli. Sesja zakończona `zakoncz` (`isSocketOpen() === false`), opcje gry niezmienione (`screen_width: 0`, `autocorrect: 1`).
+
+#### 7.14 Test dwugraczowy wersji 1.0.1 i stan wydania 1.0.2 (2026-12-22)
+
+Wyniki testu na prawdziwym serwerze gry w kliencie Dargoth (Chromium): jedna postać testowa z wtyczką **1.0.1** z załącznika wydania oraz druga postać **bez wtyczki** sterowana przez właściciela. W dokumencie celowo zero nicków, loginów i imion istot.
+
+**Odbiór na wtyczce od postaci bez wtyczki (pakiety A–H):**
+- Zwykła mowa bez ramek (`7/7`): linie przeszły nietknięte, 0 znaczników `w ArkSylab`; słowo „koniec” w środku zdania nie spowodowało żadnej akcji ubocznej.
+- Otwarte sylaby wszystkich 8 dialektów (`8/8`): każda treść rozkodowana co do znaku (w tym polskie znaki UTF-8 i autokorekta serwera), kolor dokładnie `#35c4ff`.
+- Hasłowe sylaby ze wspólnym hasłem (`7/7`): rozkodowane co do znaku, kolor `#b48cff`, zachowane prefiksy `szepcze do ciebie:` i `mowi do ciebie:`.
+- Jawne nośniki (`6/6`): `powiedz`, `szepnij`, `powiedz do`, `'`, `"` — poprawny tekst i kolor.
+- Złe hasło odbiorcy (`7/7`): 5 ramek hasłowych nadawcy przy złym haśle odbiorcy przyszło jako **dokładne surowe sylaby** (porównanie treści linii), bez dekodowania i bez znacznika; 2 ramki otwarte zdekodowały się poprawnie mimo złego hasła.
+- Brak hasła u odbiorcy (`8/8`): 5 ramek hasłowych zostało surowymi sylabami bez znacznika, 2 otwarte zdekodowane, 1 zwykła mowa czysta.
+- Wszystkie 7 nośników z przysłówkami i celami (`12/12`): serwer na odbiorcy tworzy prefiksy `<Kto> mowi:`, `<Kto> mowi <przysłówek>:`, `<Kto> krzyczy:`, `<Kto> krzyczy <przysłówek>:`, `<Kto> szepcze do ciebie:` — wszystkie łapane przez `LINE_PATTERN`, zachowane przed markerem `w ArkSylab`/`w ArkSylab (haslo)`, z dokładnym kolorem treści i kolorem nazwy nadawcy osobno.
+- Przypadki brzegowe treści i długości (`8/8`): 1-znakowa treść otwarta (`a`) i 2-znakowa hasłowa (`tak`), dwukropki i frazy typu `mowi:`/`szepcze do ciebie:` oraz nawet tekst `w ArkSylab:` wewnątrz treści ramek (po dekodowaniu zachowane 1:1), zwykłe sylaby bez pełnej ramki i ucięty początek prawdziwej ramki pozostawione jako zwykły tekst bez znacznika (0 fałszywych dekodowań), dwie długie linie przy `screen_width: 0` bez łamania.
+
+**Wysyłka z wtyczki (`as`/`ash`) do postaci bez wtyczki:**
+- 15 komend wszystkimi nośnikami, formami z celem (`szepnij` + Celownik, `powiedz do`/`ppowiedz do`/`" … do` + Dopełniacz) oraz przysłówkami (`pkrzyknij <przysłówek>`, `ppowiedz <przysłówek> do <cel>`): na telnet wyszły same komendy gry z sylabami (0 wycieków `as`, `ash` lub `/arksylab` w ramkach WS), u odbiorcy bez wtyczki **15/15** ciągów sylab było **słowo po słowie identycznych** z wysłanymi komendami z WS, z prefiksami `<Kto> mowi:`, `<Kto> szepcze do ciebie:`, `<Kto> mowi do ciebie:`, `<Kto> krzyczy:`, `<Kto> krzyczy <przysłówek>:`, `<Kto> mowi wesolo do ciebie:`.
+- Formy z `do` dla `ppowiedz`/`"` (`as ppowiedz <jak> do <cel>`, `ash ppowiedz do <cel>`, sklejone `as "<jak> do <cel>`) działają na serwerze i lokalne echa dekodują się z właściwym prefiksem. Przypomnienie reguły (nie błąd): `as ppowiedz` **bez `do`** koduje całą resztę jako treść (`adverb = null`), bo plugin nie zgaduje słownika przysłówków gry.
+- Gramatyka adresowania gracza potwierdzona na żywo: `szepnij` przyjmuje **Celownik**, `powiedz do` przyjmuje **Dopełniacz** (dla gracza Celownik i Dopełniacz bywają różne od form mianownika — tabela `odmien <mianownik małymi literami>` zwraca poprawne formy).
+- 4 przypadki odmowy lokalnej wysyłki z **0 ramek do gry**: nieznany nośnik, `pkrzyknij` bez treści, brak treści po celu, przekroczenie limitu (1300 B przy limicie 1241 B — komunikat `Za dluga tresc w trybie jawny: 1300 bajtow, limit 1241.`).
+
+**Bezpieczeństwo, opcje i czyste zakończenie:**
+- Wypowiedź z `<b>` i `<i>` pokazała się jako dosłowny tekst; w DOM 0 utworzonych elementów `<b>`/`<i>` w obszarze komunikatów.
+- Zakończenie na osobnej zwykłej wypowiedzi `koniec` (serwer z autokorektą wysłał `Koniec.`): wtyczka i sterownik testowy wykryły dokładną wypowiedź (nie wystąpienie słowa w zdaniu), wyczyściły hasło lokalnie (`haslo reset`, 0 `/arksylab` w WS), sprawdziły opcje (`screen_width: 0` i `autocorrect: 1` przed i po sesji identyczne), wysłały `zakoncz` i potwierdziły `isSocketOpen() === false`. (Uwaga serwerowa już znana: `zakoncz` zdejmuje ekwipunek.)
+- Zakres NIE pokryty tym testem: przełączenie postaci na tym samym kliencie z aktywną wtyczką, przeglądarki inne niż Chromium, dwie równoczesne instancje wtyczki.
+
+**Poprawka 1.0.2 (szczegóły RED→GREEN w `PLAN.md` etap E13):** w `src/send.ts` funkcja `pickTarget` zwraca teraz `'no-content'`, gdy cel jest znany (z puli, słowa kluczowego, skrótu `@` lub `ob_<num>`), lecz po nim nie ma treści. Wspólny `refusePick` zamienia go na `NO_CONTENT_MSG` (`Brak treści wiadomości — nic nie wysłano.`) we wszystkich gałęziach z celem. Pojedyncze słowo spoza puli bez treści zachowuje dotychczasowe `error.recipientNotFound`. Biblioteka `arksylab-js` pozostaje zamrożona na `1.1.2`.
