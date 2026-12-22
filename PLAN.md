@@ -514,3 +514,13 @@ Pełny zapis bez danych osobowych i nicków w `KONTEKST.md` pkt 7.14. W skrócie
   Strażnik `non-targeted carriers keep NO_CONTENT_MSG and valid targeted sends stay intact` **przeszedł już w RED**.
 - **GREEN:** na Node `v24.24.0` po implementacji: `vendor_library.py --verify-only` `{"verified": 12}`, `tsc --noEmit` 0 błędów, `npm run build` sukces, `npm test` → **127 testów, 127 pass, 0 fail** (w tym `scanDirectory` higieny bez naruszeń).
 - Wersja `1.0.3` w `plugin.json` (oba pola), `package.json`, `package-lock.json`, `index.ts`, asercjach wersji testów i linkach `README.md`; `README.md` i `tests/docs_consistency.test.mjs` zsynchronizowane z nowym opisem.
+
+### Weryfikacja wydania 1.0.3 — stan końcowy (2026-12-22)
+
+- Commit kodu i testów 1.0.3: `249b9a95b35ec7363ec3edbd009c1ffb83a43594` — CI `Tests` run `51128983418` (`completed`/`success`), lokalnie 127/127 na Node `v24.24.0` na dokładnym checkout tego commita.
+- Tag adnotowany `v1.0.3`: obiekt tagu `562580ff1d8bfe994cb36abd1a9cf00a68c22f7f` → commit `249b9a95b35ec7363ec3edbd009c1ffb83a43594`.
+- GitHub Release **`ArkSylab v1.0.3`** (id `493286876`, opublikowany, `draft: false`, `prerelease: false`): https://github.com/Isithunzi000/arkadia-dargoth-arksylab/releases/tag/v1.0.3
+- Załączniki zbudowane z czystego klona tagu `v1.0.3` (dwukrotnie — zgodność bajtowa buildów), pobrane publicznie bez autoryzacji i porównane bajt w bajt z lokalnym buildem oraz z polem `digest` GitHuba:
+  - `arksylab-dargoth-1.0.3.js` — **107216 B**, SHA-256 `6ac921af71ac6a090602815e4829db895be9e72be86ad927c44dc81fc488d972`,
+  - `arksylab-dargoth-1.0.3.zip` — **67360 B**, SHA-256 `4cd9c77fbd6aeeac9e8ebc4d61dcfae2c76b223b82e94b5c8dc7777a56afb6a3`.
+- Biblioteka `arksylab-js` pozostała niezmieniona (`v1.1.2`, commit `a555a07da85e37c78e2a44d47da03f8906f19baa`); marketplace i npm nieużywane.

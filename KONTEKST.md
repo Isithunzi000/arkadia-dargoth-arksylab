@@ -396,3 +396,8 @@ Wyniki testu na prawdziwym serwerze gry w kliencie Dargoth (Chromium): jedna pos
   `Nie rozpoznano odbiorcy lub brak treści wiadomości — nic nie wysłano.`
 - Powód techniczny: pula fraz odbiorców w RAM nie zawiera gwarantowanie wszystkich form odmienionych adresatów (tło `odmien` zasila ją w czasie), więc specyficzny komunikat o braku istoty mógł być prawdopodobnie błędny dla istniejącego adresata. Formułowanie `Nie rozpoznano…` opisuje wiedzę wtyczki, nie stan gry; brak podstawiania `{recipient}` eliminuje wstawianie znanego odbiorcy w część komunikatu o nieudanym rozpoznaniu.
 - Kod jest prostszy niż w 1.0.2: brak `refusePick` i braku stanu `'no-content'` (`pickTarget` ma jeden błąd `'missing'`). Nośniki bez odbiorcy nadal używają `NO_CONTENT_MSG` przy braku treści. Biblioteka `arksylab-js` pozostaje na zamrożonym `1.1.2`. Dowody RED/GREEN w `PLAN.md` etap E14.
+
+#### 7.15.1 Wydanie 1.0.3 — potwierdzenie publikacji (2026-12-22)
+
+- Commit kodu i testów: `249b9a95b35ec7363ec3edbd009c1ffb83a43594` (CI run `51128983418` `success`, 127/127 lokalnie na Node 24 na tym SHA); tag adnotowany `v1.0.3` obiekt `562580ff1d8bfe994cb36abd1a9cf00a68c22f7f` → `249b9a95b35ec7363ec3edbd009c1ffb83a43594`.
+- Release `ArkSylab v1.0.3` id `493286876` (publiczny): `arksylab-dargoth-1.0.3.js` (107216 B, SHA-256 `6ac921af71ac6a090602815e4829db895be9e72be86ad927c44dc81fc488d972`) i `arksylab-dargoth-1.0.3.zip` (67360 B, SHA-256 `4cd9c77fbd6aeeac9e8ebc4d61dcfae2c76b223b82e94b5c8dc7777a56afb6a3`). Oba pobrane publicznie identyczne bajtowo z czystego buildu tagu; `arksylab-js` nadal `1.1.2` bez zmian.
