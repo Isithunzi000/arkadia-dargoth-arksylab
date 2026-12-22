@@ -59,8 +59,9 @@ test('README reflects verified live installation constraints, menu ellipsis and 
   assert.ok(/przed (?:podziałem|dzieleniem)/.test(readme), 'README explains command hooks run before semicolon splitting');
 });
 
-test('README explains local refusal distinction between missing content and unknown target', () => {
+test('README explains unified targeted refusal message and non-targeted missing-content message', () => {
   const readme = readReadme();
-  assert.ok(readme.includes('Brak treści wiadomości — nic nie wysłano.'), 'README quotes exact missing-content refusal text');
-  assert.ok(/cel jest rozpoznany/.test(readme) && /brakuje treści/.test(readme), 'README distinguishes known target with missing content');
+  assert.ok(readme.includes('Nie rozpoznano odbiorcy lub brak treści wiadomości — nic nie wysłano.'), 'README quotes exact unified targeted refusal text');
+  assert.ok(readme.includes('Brak treści wiadomości — nic nie wysłano.'), 'README quotes non-targeted missing-content text');
+  assert.ok(/jeden wspólny komunikat/.test(readme) && /bez odbiorcy/.test(readme), 'README explains unified targeted message vs non-targeted carriers');
 });

@@ -492,3 +492,25 @@ Pełny zapis bez danych osobowych i nicków w `KONTEKST.md` pkt 7.14. W skrócie
   - `arksylab-dargoth-1.0.2.js` — **107538 B**, SHA-256 `a59363bd359bdb6137825f26a4d30ab68fd320ce83bac87b6c6c9822c799f452`,
   - `arksylab-dargoth-1.0.2.zip` — **67396 B**, SHA-256 `34b57e976f93fd4e08efe2b81f84b3e591585996e1a2d0b349b6b64f8b93801d`.
 - Biblioteka `arksylab-js` nie była modyfikowana (tag `v1.1.2` nadal na commit `a555a07da85e37c78e2a44d47da03f8906f19baa`); marketplace i npm nie były używane.
+
+## Etap E14 — jednolity komunikat odmowy dla nośników z odbiorcą (1.0.2 → 1.0.3) (2026-12-22)
+
+### Decyzja właściciela i uzasadnienie
+
+- Zamiast rozdzielać w komunikacie brak odbiorcy i brak treści po znanym odbiorcy, wszystkie lokalne odmowy w gałęziach z odbiorcą (`szepnij`, `powiedz do`, `' do`, `ppowiedz`/`"` z `do`) zwracają **jeden wspólny komunikat** z nowej stałej lokalnej w `src/send.ts`:
+  `Nie rozpoznano odbiorcy lub brak treści wiadomości — nic nie wysłano.`
+- Uzasadnienie (zaakceptowane przez właściciela): pula odbiorców jest zbudowana w RAM z opisów pokoju, słów kluczowych i cache `odmien`, który zasila się tłem — dla formy odbiorcy nieobecnej jeszcze w puli komunikat sugerujący nieistnienie osoby byłby potencjalnie nieprawdziwy. Zdanie łączone warunkiem „lub” jest prawdziwe zawsze; użyto formułowania o rozpoznaniu odbiorcy przez wtyczkę (`Nie rozpoznano odbiorcy…`), a nie twierdzenia o fakcie w grze, bez podstawiania `{recipient}`.
+- Prościej niż w 1.0.2: usunięto pomocnik `refusePick` i stan `'no-content'` — `pickTarget` ma ponownie jeden typ błędu `{ error: 'missing' }`, a trzy gałęzie odbiorcze zwracają wprost `TARGET_REFUSAL_MSG`.
+- Bez zmian: nośniki **bez odbiorcy** (`powiedz` w powietrze, `krzyknij`, `pkrzyknij`) przy braku treści nadal używają `NO_CONTENT_MSG` (`Brak treści wiadomości — nic nie wysłano.`); poprawne wysyłki, fallback pojedynczego słowa z treścią, `checkSend` i kodowanie pozostają niezmienione. Odmowy lokalne nadal mają 0 wysyłek do gry i 0 wywołań `getKey`.
+- Biblioteka `arksylab-js` pozostaje **zamrożona na 1.1.2**; sekcje o wersji 1.0.2 wyżej w tym pliku są zapisem historycznym.
+
+### Dowód RED → GREEN (lokalnie, wyłącznie Node `v24.24.0`)
+
+- **RED:** pełny zestaw `npm test` na niezmienionym drzewie kodu commita wydania 1.0.2 `7f54ca1c135d1b9f6171d89fbdd260507852b3df` (tylko dwa pliki testowe — `tests/send.test.mjs` i `tests/docs_consistency.test.mjs` — zawierały ostateczne testy nowej umowy): **127 testów, 124 pass, 3 fail**, kod wyjścia `1`.
+  Padające testy (dokładne nazwy):
+  1. `README explains unified targeted refusal message and non-targeted missing-content message`,
+  2. `powiedz do strict pool match, powiedz without do and krzyknij and apostrophe forms`,
+  3. `all targeted refusals use single unified TARGET_REFUSAL_MSG, zero sends, zero key derivations`.
+  Strażnik `non-targeted carriers keep NO_CONTENT_MSG and valid targeted sends stay intact` **przeszedł już w RED**.
+- **GREEN:** na Node `v24.24.0` po implementacji: `vendor_library.py --verify-only` `{"verified": 12}`, `tsc --noEmit` 0 błędów, `npm run build` sukces, `npm test` → **127 testów, 127 pass, 0 fail** (w tym `scanDirectory` higieny bez naruszeń).
+- Wersja `1.0.3` w `plugin.json` (oba pola), `package.json`, `package-lock.json`, `index.ts`, asercjach wersji testów i linkach `README.md`; `README.md` i `tests/docs_consistency.test.mjs` zsynchronizowane z nowym opisem.

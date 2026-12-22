@@ -6,10 +6,10 @@ ArkSylab zamienia wypowiedź postaci na sylaby wyglądające jak mowa (kamuflaż
 
 ## Instalacja i aktualizacja
 
-Z GitHub Release `ArkSylab v1.0.2` na repozytorium `Isithunzi000/arkadia-dargoth-arksylab` pobierasz jeden z dwóch załączników:
+Z GitHub Release `ArkSylab v1.0.3` na repozytorium `Isithunzi000/arkadia-dargoth-arksylab` pobierasz jeden z dwóch załączników:
 
 1. **Import paczki ZIP (zalecany, sprawdzony na żywo w kliencie Dargoth):** pobierz załącznik `arksylab-dargoth-1.0.1.zip`, otwórz menu **⋯** przy polu komend (elipsa na końcu paska linii komend), wybierz **Wtyczki** i użyj importu ZIP. Archiwum ma `plugin.json` w korzeniu (płaska struktura), `entryPoint` to `index.ts`, a wszystkie źródła w `src/` i `vendor/` są dołączone. Klient sam kompiluje paczkę i uruchamia ją lokalnie.
-2. **Jeden skompilowany plik `arksylab-dargoth-1.0.2.js`:** pobierz plik z załączników wydania i dodaj go jako skrypt pluginu w edytorze/wtyczkach klienta (kod skompilowanego ESM można też wkleić do nowego wpisu w edytorze — klient ładuje zapisane wtyczki przez adres `blob:` z odpowiednim typem MIME). Plik nie wymaga pobierania bibliotek z internetu.
+2. **Jeden skompilowany plik `arksylab-dargoth-1.0.3.js`:** pobierz plik z załączników wydania i dodaj go jako skrypt pluginu w edytorze/wtyczkach klienta (kod skompilowanego ESM można też wkleić do nowego wpisu w edytorze — klient ładuje zapisane wtyczki przez adres `blob:` z odpowiednim typem MIME). Plik nie wymaga pobierania bibliotek z internetu.
 
 **Ważne — czego NIE robić z bezpośrednim linkiem do `.js` z GitHub Release:**
 - **Bezpośredni adres załącznika `.js` z `https://github.com/.../releases/download/...js` NIE działa jako adres URL ESM** w polu adresu wtyczki ani w parametrze `?add-script=`. GitHub odpowiada przekierowaniem `302` bez nagłówka `Access-Control-Allow-Origin` (blokuje CORS), a docelowy serwer plików podaje typ `Content-Type: application/octet-stream`, którego natywny `import()` modułu ES nie akceptuje. Po nieudanym imporcie modułu klient próbuje wstawić plik zwykłym tagiem `<script>` i w konsoli pojawia się błąd `Unexpected token 'export'` (sprawdzone na żywym kliencie).
@@ -51,7 +51,7 @@ Gracz pisze cel sam, w tym przypadku, który wymaga komenda gry. Wtyczka **nie z
 - Cache odmian żyje **tylko w RAM**: ostatnich **100** różnych użytych wpisów (LRU — najstarsze wypadają). Nic nie trafia do magazynu na dysku. Kluczem wpisu jest znormalizowana fraza zapytania, a nie zwrócone pole `Mianownik` (po poznaniu imienia NPC serwer zwraca już odmianę jego imienia, a stary klucz opisu nadal działa). Cache jest czyszczony przy przełączeniu postaci i przy wyładowaniu wtyczki.
 - **Skróty obiektów:** hook komend działa przed rozwinięciem `@` w kliencie, więc wtyczka sama rozwiązuje `@skrót` ze `shortcut` z pokoju (np. `@1`) na `ob_<num>`. Możesz też wpisać bezpośrednio `ob_<num>` — serwer przyjmuje takie cele dla `szepnij` i `powiedz do` (sprawdzone na serwerze). Linie błędów serwera (`Szepnij komu co?`, `Do kogo chcesz sie odezwac?`) wtyczka nigdy nie chowa.
 
-Lokalne odmowy wysyłki są rozróżniane według przyczyny i nigdy niczego nie wysyłają do gry: gdy cel jest rozpoznany (z puli opisów, słów kluczowych, skrótu `@` lub `ob_<num>`), ale brakuje treści po nim, wtyczka wypisuje `Brak treści wiadomości — nic nie wysłano.` Dopiero gdy cel nie da się rozpoznać jako istota z puli ani para cel i treść, wypisywany jest komunikat braku istoty.
+Lokalne odmowy wysyłki nigdy niczego nie wysyłają do gry. Dla nośników z odbiorcą (`szepnij`, `powiedz do`, `' do` oraz `ppowiedz` lub `"` z `do`) obowiązuje **jeden wspólny komunikat**: `Nie rozpoznano odbiorcy lub brak treści wiadomości — nic nie wysłano.` — niezależnie od tego, czy odbiorca nie dał się rozpoznać, czy po rozpoznanym odbiorcy nie ma treści (także wtedy, gdy forma odbiorcy nie znajduje się jeszcze w puli pamięci RAM). Dla nośników **bez odbiorcy** (`powiedz` w powietrze, `krzyknij`, `pkrzyknij`) przy braku treści zostaje komunikat `Brak treści wiadomości — nic nie wysłano.`
 
 ### Separator `;` w polu komend — ważne ograniczenie klienta
 

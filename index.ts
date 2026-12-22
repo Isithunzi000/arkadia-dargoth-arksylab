@@ -9,7 +9,7 @@ import { createDialectAutoController, type DialectAutoController } from './src/d
 import { createOdmianaCache, createOdmianaLearner, registerOdmienGagTrigger } from './src/odmianaCache.ts';
 import { createColorsPopup, type ColorsPopup } from './src/colorsPopup.ts';
 
-export const PLUGIN_VERSION = '1.0.2';
+export const PLUGIN_VERSION = '1.0.3';
 export const stableId = 'arksylab';
 
 interface InstanceHandle {

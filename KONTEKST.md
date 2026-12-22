@@ -389,3 +389,10 @@ Wyniki testu na prawdziwym serwerze gry w kliencie Dargoth (Chromium): jedna pos
 
 - Commit kodu i testów: `7f54ca1c135d1b9f6171d89fbdd260507852b3df` (CI run `51127207597` `success`, 127/127 lokalnie na Node 24 na tym SHA); tag adnotowany `v1.0.2` obiekt `cab715df0e3bbbe0de5fdd6237d5c50c65f7bb6c` → `7f54ca1c135d1b9f6171d89fbdd260507852b3df`.
 - Release `ArkSylab v1.0.2` id `493276100` (publiczny): `arksylab-dargoth-1.0.2.js` (107538 B, SHA-256 `a59363bd359bdb6137825f26a4d30ab68fd320ce83bac87b6c6c9822c799f452`) i `arksylab-dargoth-1.0.2.zip` (67396 B, SHA-256 `34b57e976f93fd4e08efe2b81f84b3e591585996e1a2d0b349b6b64f8b93801d`). Oba pobrane publicznie identyczne bajtowo z czystego buildu tagu; `arksylab-js` nadal `1.1.2` bez zmian.
+
+#### 7.15 Jednolity komunikat odmowy z odbiorcą — decyzja i wydanie 1.0.3 (2026-12-22)
+
+- Właściciel wybrał wariant **jednego wspólnego komunikatu łączonego** zamiast rozdzielenia z 1.0.2: dla wszystkich odmów lokalnych w gałęziach z odbiorcą (`szepnij`, `powiedz do`, `' do`, `ppowiedz`/`"` z `do`) zwracana jest stała `TARGET_REFUSAL_MSG` z `src/send.ts`:
+  `Nie rozpoznano odbiorcy lub brak treści wiadomości — nic nie wysłano.`
+- Powód techniczny: pula fraz odbiorców w RAM nie zawiera gwarantowanie wszystkich form odmienionych adresatów (tło `odmien` zasila ją w czasie), więc specyficzny komunikat o braku istoty mógł być prawdopodobnie błędny dla istniejącego adresata. Formułowanie `Nie rozpoznano…` opisuje wiedzę wtyczki, nie stan gry; brak podstawiania `{recipient}` eliminuje wstawianie znanego odbiorcy w część komunikatu o nieudanym rozpoznaniu.
+- Kod jest prostszy niż w 1.0.2: brak `refusePick` i braku stanu `'no-content'` (`pickTarget` ma jeden błąd `'missing'`). Nośniki bez odbiorcy nadal używają `NO_CONTENT_MSG` przy braku treści. Biblioteka `arksylab-js` pozostaje na zamrożonym `1.1.2`. Dowody RED/GREEN w `PLAN.md` etap E14.

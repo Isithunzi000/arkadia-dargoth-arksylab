@@ -147,7 +147,7 @@ test('powiedz do strict pool match, powiedz without do and krzyknij and apostrop
 
   assert.equal(hook('as powiedz do nieznany-wyraz'), null);
   assert.equal(sent.length, 5, 'powiedz do without content must not send');
-  const expected = eng.engine.translate('error.recipientNotFound', { recipient: 'nieznany-wyraz' }, 'pl');
+  const expected = 'Nie rozpoznano odbiorcy lub brak treści wiadomości — nic nie wysłano.';
   assert.equal(printed[printed.length - 1], expected);
 });
 
@@ -245,7 +245,7 @@ test('objects API throwing does not break plain speech or single-word szepnij', 
   assert.equal(decodeTail(eng, sent[1].command, 'szepnij karczmarzowi ').dec.text, 'i to dziala');
 });
 
-test('known target without message content gives NO_CONTENT_MSG (not recipientNotFound), zero sends, zero key derivations', async () => {
+test('all targeted refusals use single unified TARGET_REFUSAL_MSG, zero sends, zero key derivations', async () => {
   const eng = await getEng();
   const send = await getSend();
   const { deps, sent, printed, keyCalls } = makeDeps(eng);
@@ -267,26 +267,34 @@ test('known target without message content gives NO_CONTENT_MSG (not recipientNo
     'as szepnij @1',
     'as szepnij ob_102',
     'ash powiedz do @2',
+    'as powiedz do nieznany-wyraz',
+    'ash powiedz do nieznany-inny',
+    'as powiedz do',
+    'ash ppowiedz do',
+    'as szepnij',
   ];
+  const expectedMsg = 'Nie rozpoznano odbiorcy lub brak treści wiadomości — nic nie wysłano.';
   for (const c of cases) assert.equal(hook(c), null, c);
-  assert.equal(sent.length, 0, 'no command may reach game for missing content');
+  assert.equal(sent.length, 0, 'no command may reach game for refused targeted send');
   assert.equal(printed.length, cases.length);
   for (const p of printed) {
-    assert.equal(p, 'Brak treści wiadomości — nic nie wysłano.', `expected missing-content message, got: ${p}`);
+    assert.equal(p, expectedMsg, `expected unified target refusal message, got: ${p}`);
   }
   assert.equal(keyCalls(), 0, 'key must not be derived for locally refused sends');
 });
 
-test('recipient refusal stays for unknown single target without content and valid targeted sends stay intact', async () => {
+test('non-targeted carriers keep NO_CONTENT_MSG and valid targeted sends stay intact', async () => {
   const eng = await getEng();
   const send = await getSend();
   const { deps, sent, printed } = makeDeps(eng);
   const hook = send.createAsAshHook(deps);
 
-  assert.equal(hook('as powiedz do nieznany-wyraz'), null);
+  for (const c of ['as powiedz', 'as krzyknij', 'ash pkrzyknij samprzyslowek']) {
+    assert.equal(hook(c), null, c);
+  }
   assert.equal(sent.length, 0);
-  assert.equal(printed.length, 1);
-  assert.equal(printed[0], eng.engine.translate('error.recipientNotFound', { recipient: 'nieznany-wyraz' }, 'pl'));
+  assert.equal(printed.length, 3);
+  for (const p of printed) assert.equal(p, 'Brak treści wiadomości — nic nie wysłano.');
 
   assert.equal(hook('as powiedz do nieznany-wyraz tresc dla celu'), null);
   assert.equal(hook('as powiedz do szarego dziarskiego czlowieka prawidlowa tresc'), null);

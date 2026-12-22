@@ -22,6 +22,7 @@ export type SendDecision =
 
 const CASE_NAMES = ['Mianownik', 'Dopelniacz', 'Celownik', 'Biernik', 'Narzednik', 'Miejscownik'] as const;
 const NO_CONTENT_MSG = 'Brak treści wiadomości — nic nie wysłano.';
+const TARGET_REFUSAL_MSG = 'Nie rozpoznano odbiorcy lub brak treści wiadomości — nic nie wysłano.';
 
 type PoolEntry = { key: string; len: number; prefer: boolean };
 
@@ -80,15 +81,15 @@ function splitFirstToken(text: string): { first: string; after: string } {
   return { first: m ? m[1] : t, after: m && m[2] ? m[2].trim() : '' };
 }
 
-// Resolves recipient and remaining message; distinguishes unknown target from known target with no message.
-function pickTarget(text: string, preferCase: 'Celownik' | 'Dopelniacz', allowSingleWordFallback: boolean, deps: SendDeps): { target: string; content: string } | { error: 'missing' | 'no-content' } {
+// Resolves recipient and remaining message; any failure is reported by one unified targeted refusal message.
+function pickTarget(text: string, preferCase: 'Celownik' | 'Dopelniacz', allowSingleWordFallback: boolean, deps: SendDeps): { target: string; content: string } | { error: 'missing' } {
   const trimmed = text.trim();
   if (!trimmed) return { error: 'missing' };
   const { first, after } = splitFirstToken(trimmed);
 
   const explicit = findExplicitObjectToken(first, deps);
   if (explicit) {
-    if (!after) return { error: 'no-content' };
+    if (!after) return { error: 'missing' };
     return { target: explicit, content: after };
   }
 
@@ -105,7 +106,7 @@ function pickTarget(text: string, preferCase: 'Celownik' | 'Dopelniacz', allowSi
 
   if (best) {
     const content = trimmed.slice(best.len).trim();
-    if (!content) return { error: 'no-content' };
+    if (!content) return { error: 'missing' };
     return { target: trimmed.slice(0, best.len), content };
   }
 
@@ -144,20 +145,13 @@ export function decideSend(argsText: string, mode: 'open' | 'keyed', deps: SendD
   }
   const carrier = cc.carrier;
 
-  const refusePick = (err: 'missing' | 'no-content', recipientToken: string, fallback: string): SendDecision => ({
-    kind: 'refuse',
-    message: err === 'no-content'
-      ? NO_CONTENT_MSG
-      : translateOr('error.recipientNotFound', { recipient: recipientToken }, locale, fallback),
-  });
-
   let adverb: string | null = null;
   let recipient: string | null = null;
   let text = '';
 
   if (carrier === 'szepnij') {
     const picked = pickTarget(restText, 'Celownik', true, deps);
-    if ('error' in picked) return refusePick(picked.error, splitFirstToken(restText).first, 'Brak celu lub treści szeptu — nic nie wysłano.');
+    if ('error' in picked) return { kind: 'refuse', message: TARGET_REFUSAL_MSG };
     recipient = picked.target;
     text = picked.content;
   } else if (carrier === 'powiedz' || carrier === "'") {
@@ -165,7 +159,7 @@ export function decideSend(argsText: string, mode: 'open' | 'keyed', deps: SendD
     if (tokens[0] === 'do') {
       const afterDo = tokens.slice(1).join(' ');
       const picked = pickTarget(afterDo, 'Dopelniacz', true, deps);
-      if ('error' in picked) return refusePick(picked.error, tokens[1] ?? '', 'Brak celu lub treści wypowiedzi — nic nie wysłano.');
+      if ('error' in picked) return { kind: 'refuse', message: TARGET_REFUSAL_MSG };
       recipient = `do ${picked.target}`;
       text = picked.content;
     } else {
@@ -183,7 +177,7 @@ export function decideSend(argsText: string, mode: 'open' | 'keyed', deps: SendD
       const afterDoTokens = tokens.slice(k + 1);
       const afterDo = afterDoTokens.join(' ');
       const picked = pickTarget(afterDo, 'Dopelniacz', true, deps);
-      if ('error' in picked) return refusePick(picked.error, afterDoTokens[0] ?? '', 'Brak celu lub treści wypowiedzi — nic nie wysłano.');
+      if ('error' in picked) return { kind: 'refuse', message: TARGET_REFUSAL_MSG };
       recipient = `do ${picked.target}`;
       text = picked.content;
     } else {
