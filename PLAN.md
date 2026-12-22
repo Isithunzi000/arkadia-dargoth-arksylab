@@ -524,3 +524,27 @@ Pełny zapis bez danych osobowych i nicków w `KONTEKST.md` pkt 7.14. W skrócie
   - `arksylab-dargoth-1.0.3.js` — **107216 B**, SHA-256 `6ac921af71ac6a090602815e4829db895be9e72be86ad927c44dc81fc488d972`,
   - `arksylab-dargoth-1.0.3.zip` — **67360 B**, SHA-256 `4cd9c77fbd6aeeac9e8ebc4d61dcfae2c76b223b82e94b5c8dc7777a56afb6a3`.
 - Biblioteka `arksylab-js` pozostała niezmieniona (`v1.1.2`, commit `a555a07da85e37c78e2a44d47da03f8906f19baa`); marketplace i npm nieużywane.
+
+## Etap E15 — przepisanie README dla gracza, spójne z innymi wtyczkami (2026-12-22, wersja kodu nadal 1.0.3)
+
+- Decyzja właściciela: README ma być spójny stylem z `README.md` projektów ArkBieg (`arkadia-dargoth-arkbieg`), ArkSzept (`arkadia-dargoth-arkszept`) i zbioru `arkadia-dargoth-plugins` — prosty, rzeczowy, bez żargonu technicznego i bez opisów wewnętrznych testów. Instalacja i metody użycia, a na samym końcu **Licencja**.
+- Zestawienie wzorców odczytane z GitHub API przed zmianą: ArkBieg 56 linii (~2,4 KB), ArkSzept 102 linie (~4,8 KB), `arkadia-dargoth-plugins` 108 linii (~4,1 KB); poprzedni README ArkSylaba miał 159 linii i 22,7 KB. Po zmianie nowy README ma ~95 linii (~7,7 KB znaków).
+- Zawartość nowego README (kolejność `##`): krótki opis `as`/`ash` → `Instalacja` (podsekcje `###`: ZIP, plik `.js` wklejony/import, URL, aktualizacja i jedna kopia) → `Wysyłka i odbiór` → `Komendy /arksylab` (tabela polsko-angielska + krótkie akapity o dialekcie, kolorach, szerokości i tle odmian) → `Ostrzeżenia` → `Licencja` (jako ostatnia sekcja `##`).
+- Fakty sprawdzone przed napisaniem (bez zgadywania i bez rekomendacji „zalecany”):
+  - ArkSylab **nie ma włączonych GitHub Pages** (API `pages` → `404`), podczas gdy ArkSzept ma Pages i własny adres `github.io` — dla ArkSylaba nie wymyślono adresu `github.io`; w sekcji URL jest prosta informacja, że bezpośredni link `.js` z załączników GitHub Releases nie działa jako adres URL.
+  - ArkSylab **nie jest w katalogu** — README nie zawiera instalacji z zakładki Katalog.
+  - Poprawiony błąd w starym README: link do paczki ZIP wskazywał nieaktualny plik `arksylab-dargoth-1.0.1.zip`. Nowy test porównuje oba załączniki w README z aktualną wersją z `plugin.json` i odrzuca nazwy innych wersji.
+  - Oficjalne nazwy przycisków z `docs/PLUGINS.md` klienta: `Wtyczki`, `Dodaj plugin`, `Z adresu URL` (oraz ZIP / wklejony kod), parametr `?add-script=`, przeładowanie `/reload-plugins`.
+- Sekcja deweloperska („Budowanie i testy lokalne”) usunięta z README gracza; polecenia robocze pozostają w `package.json` (`npm ci`, `npm run types`, `python3 scripts/vendor_library.py --verify-only`, `npm run typecheck`, `npm run build`, `npm run build:release`, `npm test`).
+- Bez zmian kodu pluginu i wersji (`1.0.3`) oraz tagów — zmiana dotyczy wyłącznie dokumentacji na `main`.
+
+### Dowód RED → GREEN dla testów README (lokalnie, Node `v24.24.0`)
+
+- `tests/docs_consistency.test.mjs` przepisany na strażniki nowej umowy: kolejność sekcji z `Licencja` jako ostatnią `##`, limit objętości `<8000` znaków, obecność aktualnych nazw `.zip` i `.js` bez nazw innych wersji, **zakaz** żargonu (`LINE_PATTERN`, `commandHooks`, `localStorage`, `Access-Control-Allow-Origin`, `application/octet-stream`, `ChaCha20`, `scrypt`, `GMCP`, `UTF-8`, `stateKey`, `innerHTML`, `plugin_data`, `import()`, oraz skrótów `RAM`/`CORS`/`MIME`/`ESM`/`PFS` i słowa `hook`) i zakaz sformułowań rekomendacyjnych z testów (`zalecan…`, `sprawdzon… na żywo`, `zmierzone na żywo` itd.), brak `Katalog` i marketplace, proste ostrzeżenia i dokładne teksty odmów, przypadki odbiorcy, skróty `ob_`/`@`, przysłówki, ostrzeżenie `;`, `opcje szerokosc 0` i wszystkie 8 nazw ras.
+- **RED** na niezmienionym starym README (commit `2f643917d3d3fdb10fffd1f1f571b8330b03b70d`): **129 testów, 125 pass, 4 fail**, kod wyjścia `1`. Padły:
+  1. `README install links point to current version zip and js, not stale filenames`,
+  2. `README has concise player-facing structure ending with License section`,
+  3. `README is free of technical jargon and test-lab recommendations`,
+  4. `README documents installation methods neutrally without catalog claims`.
+  (Przy pierwszym szkicu nowego README strażnik objętości złapał też zbyt rozwlekłą wersję 10074 znaków — skrócono do ok. 7,6 tys. znaków i ponowiono pełny zestaw.)
+- **GREEN:** `npm test` **129 testów, 129 pass, 0 fail**, `npm run typecheck` 0 błędów, `npm run build` sukces, `vendor_library.py --verify-only` `{"verified": 12}` (higiena repozytorium w `npm test` bez naruszeń).

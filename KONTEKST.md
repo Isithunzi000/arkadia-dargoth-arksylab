@@ -401,3 +401,10 @@ Wyniki testu na prawdziwym serwerze gry w kliencie Dargoth (Chromium): jedna pos
 
 - Commit kodu i testów: `249b9a95b35ec7363ec3edbd009c1ffb83a43594` (CI run `51128983418` `success`, 127/127 lokalnie na Node 24 na tym SHA); tag adnotowany `v1.0.3` obiekt `562580ff1d8bfe994cb36abd1a9cf00a68c22f7f` → `249b9a95b35ec7363ec3edbd009c1ffb83a43594`.
 - Release `ArkSylab v1.0.3` id `493286876` (publiczny): `arksylab-dargoth-1.0.3.js` (107216 B, SHA-256 `6ac921af71ac6a090602815e4829db895be9e72be86ad927c44dc81fc488d972`) i `arksylab-dargoth-1.0.3.zip` (67360 B, SHA-256 `4cd9c77fbd6aeeac9e8ebc4d61dcfae2c76b223b82e94b5c8dc7777a56afb6a3`). Oba pobrane publicznie identyczne bajtowo z czystego buildu tagu; `arksylab-js` nadal `1.1.2` bez zmian.
+
+
+#### 7.16 Zasada dla README gracza po przepisaniu na styl ArkBieg/ArkSzept/dargoth-plugins (2026-12-22)
+
+- README gracza trzymamy w prostym układzie: krótki opis → `Instalacja` (neutralne metody obok siebie: ZIP, plik `.js`, URL; aktualizacja) → `Wysyłka i odbiór` → `Komendy` → `Ostrzeżenia` → `Licencja` **jako ostatnia sekcja**. Bez rekomendacji typu „zalecany, bo przetestowany”, bez opisów testów na żywo i bez terminów implementacji. Pilnuje tego `tests/docs_consistency.test.mjs` (także limit `<8000` znaków).
+- ArkSylab nie ma GitHub Pages (nie podawać w README nieistniejącego adresu `github.io` — taki adres ma tylko ArkSzept, który ma własny `pages.yml`). Bezpośredni adres załącznika `.js` z GitHub Releases nie działa w polu adresu URL (prosty opis w README bez terminów CORS/MIME). ArkSylab nie jest w katalogu — README nie opisuje instalacji z katalogu.
+- Kod i wersja pluginu pozostały `1.0.3` (commit wydania `249b9a95…`, tag `v1.0.3` bez ruszania). Zmiana dotyczy tylko dokumentacji na `main`.

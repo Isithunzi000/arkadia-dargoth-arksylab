@@ -12,7 +12,11 @@ function readReadme() {
   return fs.readFileSync(path.join(root, 'README.md'), 'utf8');
 }
 
-test('README documents version, every bilingual subcommand name and every carrier', async () => {
+function h2Headings(readme) {
+  return readme.split('\n').filter(l => l.startsWith('## ')).map(l => l.slice(3).trim());
+}
+
+test('README documents current version, all bilingual subcommand names and every carrier', async () => {
   const eng = await getEng();
   const readme = readReadme();
   const manifest = JSON.parse(fs.readFileSync(path.join(root, 'plugin.json'), 'utf8'));
@@ -28,40 +32,72 @@ test('README documents version, every bilingual subcommand name and every carrie
   for (const carrier of eng.profile.carrierCommands) {
     assert.ok(readme.includes(carrier), `README documents carrier: ${carrier}`);
   }
-  assert.ok(readme.includes('/arksylab') && readme.includes('as ') && readme.includes('ash '));
 });
 
-test('README explains exact target cases, RAM cache, silent odmien and ZIP import behavior', () => {
+test('README install links point to current version zip and js, not stale filenames', () => {
   const readme = readReadme();
-  for (const term of ['Celownik', 'Dopełniacz', 'ob_', '100', 'odmien', 'plugin.json', 'ZIP']) {
-    assert.ok(readme.includes(term), `README missing required explanation term: ${term}`);
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, 'plugin.json'), 'utf8'));
+  assert.ok(readme.includes(`arksylab-dargoth-${manifest.version}.zip`), 'README links current zip asset');
+  assert.ok(readme.includes(`arksylab-dargoth-${manifest.version}.js`), 'README links current js asset');
+  assert.ok(!/arksylab-dargoth-\d+\.\d+\.\d+\.(zip|js)/.test(readme.replace(new RegExp(`arksylab-dargoth-${manifest.version.replace(/\./g, '\\.')}\\.(zip|js)`, 'g'), '')),
+    'README has no asset filename from another version');
+});
+
+test('README has concise player-facing structure ending with License section', () => {
+  const readme = readReadme();
+  const h2 = h2Headings(readme);
+  const iInstall = h2.indexOf('Instalacja');
+  const iUsage = h2.findIndex(x => /Wysyłka|Użycie/.test(x));
+  const iWarn = h2.findIndex(x => /Ostrzeżenia|Uwagi/.test(x));
+  const iLic = h2.findIndex(x => /^Licencj/.test(x));
+  assert.ok(iInstall >= 0 && iUsage > iInstall && iWarn > iUsage && iLic > iWarn, `unexpected section order: ${JSON.stringify(h2)}`);
+  assert.equal(iLic, h2.length - 1, 'License must be the last section of README');
+  assert.ok(readme.trim().length < 8000, `README should stay concise (<8000 chars), got ${readme.trim().length}`);
+});
+
+test('README is free of technical jargon and test-lab recommendations', () => {
+  const readme = readReadme();
+  for (const term of [
+    'LINE_PATTERN', 'commandHooks', 'localStorage', 'Access-Control-Allow-Origin', 'application/octet-stream',
+    'ChaCha20', 'scrypt', 'GMCP', 'UTF-8', 'stateKey', 'innerHTML', 'plugin_data', 'import()',
+  ]) {
+    assert.ok(!readme.includes(term), `README should not use technical jargon: ${term}`);
   }
-  assert.ok(/histori/i.test(readme), 'mentions local command history behavior');
-  assert.ok(/nowy wpis|nowym ID|nowy identyfikator/i.test(readme), 'explains re-import ZIP creates new editor entry');
+  assert.ok(!/\bRAM\b|\bCORS\b|\bMIME\b|\bESM\b|\bPFS\b|\bhook/i.test(readme), 'README should avoid acronyms/hook jargon');
+  for (const phrase of [/zalecan/i, /sprawdzon[ey] na żywo/i, /zmierzone na żywo/i, /testowan[oy] na/i, /(w|na) teście na żywo/i]) {
+    assert.ok(!phrase.test(readme), `README must not contain lab recommendation phrasing: ${phrase}`);
+  }
 });
 
-test('README contains mandatory security warnings and zero marketplace or private claims', () => {
+test('README documents installation methods neutrally without catalog claims', () => {
   const readme = readReadme();
+  assert.ok(readme.includes('Importuj ZIP'), 'README documents ZIP import');
+  assert.ok(readme.includes('Z adresu URL'), 'README documents URL method');
+  assert.ok(/wklej/i.test(readme) && readme.includes('.js'), 'README documents pasting or importing .js code');
   const lower = readme.toLowerCase();
-  assert.ok(/jawn/i.test(readme), 'warns open mode is plaintext/camouflage');
-  assert.ok(lower.includes('lokaln') && (lower.includes('przeglądark') || lower.includes('storage')), 'warns passphrase stored in local client storage');
-  assert.ok(lower.includes('pfs') || lower.includes('perfect forward'), 'mentions lack of PFS');
-  assert.ok(!lower.includes('marketplace'), 'README must not advertise or discuss marketplace distribution');
-  assert.ok(!lower.includes('arkadia-package-publish'));
+  assert.ok(!lower.includes('marketplace') && !lower.includes('arkadia-package-publish'), 'no marketplace/publish references');
+  assert.ok(!readme.includes('Katalog'), 'README does not offer catalog install (plugin is not in catalog)');
 });
 
-test('README reflects verified live installation constraints, menu ellipsis and semicolon hook order', () => {
+test('README contains plain security warnings and exact refusal messages', () => {
   const readme = readReadme();
-  assert.ok(readme.includes('⋯'), 'README names the real menu symbol ⋯');
-  assert.ok(!readme.includes('⋮'), 'README does not claim wrong vertical ellipsis menu symbol');
-  assert.ok(readme.includes('application/octet-stream'), 'README documents non-JS MIME of GitHub release asset URL');
-  assert.ok(readme.includes('Access-Control-Allow-Origin'), 'README states CORS header required for ESM URL install');
-  assert.ok(/przed (?:podziałem|dzieleniem)/.test(readme), 'README explains command hooks run before semicolon splitting');
+  assert.ok(/kamufla/i.test(readme), 'explains open mode is camouflage not encryption');
+  assert.ok(/lokaln/i.test(readme) && /histori/i.test(readme), 'warns passphrase stored locally and command history');
+  assert.ok(/podszy/i.test(readme) || /tożsamości/i.test(readme), 'warns no sender verification / spoofing');
+  assert.ok(/przechwycon/i.test(readme), 'warns compromise exposes previously captured frames');
+  assert.ok(readme.includes('Nie rozpoznano odbiorcy lub brak treści wiadomości — nic nie wysłano.'), 'quotes targeted refusal text');
+  assert.ok(readme.includes('Brak treści wiadomości — nic nie wysłano.'), 'quotes non-targeted missing-content text');
 });
 
-test('README explains unified targeted refusal message and non-targeted missing-content message', () => {
+test('README explains target cases, adverb rule, semicolon warning and width behavior simply', () => {
   const readme = readReadme();
-  assert.ok(readme.includes('Nie rozpoznano odbiorcy lub brak treści wiadomości — nic nie wysłano.'), 'README quotes exact unified targeted refusal text');
-  assert.ok(readme.includes('Brak treści wiadomości — nic nie wysłano.'), 'README quotes non-targeted missing-content text');
-  assert.ok(/jeden wspólny komunikat/.test(readme) && /bez odbiorcy/.test(readme), 'README explains unified targeted message vs non-targeted carriers');
+  assert.ok(/celownik/i.test(readme) && /dopełniacz/i.test(readme), 'explains dative and genitive for targets');
+  assert.ok(readme.includes('ob_') && readme.includes('@'), 'documents object shortcuts');
+  assert.ok(readme.includes('ppowiedz') && readme.includes('pkrzyknij'), 'documents adverb carriers');
+  assert.ok(readme.includes('`powiedz`') && readme.includes('`"'), 'documents plain and quote carriers');
+  assert.ok(readme.includes(';') && /nie łącz/i.test(readme), 'warns against joining as/ash commands with semicolon');
+  assert.ok(readme.includes('opcje szerokosc 0') && readme.includes('szerokosc reset'), 'explains width auto 0 and reset');
+  for (const race of ['czlowiek', 'elf', 'polelf', 'ogr', 'gnom', 'krasnolud', 'halfling', 'mutant']) {
+    assert.ok(readme.includes(race), `README lists dialect race name: ${race}`);
+  }
 });
