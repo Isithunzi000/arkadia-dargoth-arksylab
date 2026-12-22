@@ -201,7 +201,7 @@ Legenda: RED = lokalny dowód (Node 20 / Node 24), GREEN = pełna bramka lokalna
 | Etap | Zakres | Status | SHA commitu | RED (lokalnie) | GREEN lokalnie (Node 20 / 24) | CI |
 |---|---|---|---|---|---|---|
 | E0 | `KONTEKST.md` + `PLAN.md` w repo | [x] | commit bazowy dokumentów (SHA wpisane w dzienniku przy E1) | nie dotyczy (dokumentacja) | nie dotyczy | brak workflow przed E1 |
-| E1 | Szkielet, typy, build, lint, CI, higiena | [ ] | — | — | — | — |
+| E1 | Szkielet, typy, build, lint, CI, higiena | [x] | wpisane w dzienniku | Node 20: 0/8 pass (8 fail, exit 1); Node 24: 0/8 pass (8 fail, exit 1) | 38/38 (Node 20) i 38/38 (Node 24) po czystym `npm ci`; `tsc` 0; build OK | wpisane w dzienniku |
 | E2 | Pin 1.1.2 i vendor 12 plików + offline guard | [ ] | — | — | — | — |
 | E3 | `src/engine.ts` + `src/state.ts` (klucz 1×, dialekt, kolory, zmiana postaci) | [ ] | — | — | — | — |
 | E4 | Odbiór i podmiana `src/receive.ts` | [ ] | — | — | — | — |
@@ -220,3 +220,28 @@ Legenda: RED = lokalny dowód (Node 20 / Node 24), GREEN = pełna bramka lokalna
 - Pobrany i zweryfikowany archiwum tagu `v1.1.2` biblioteki z `codeload`: SHA-256 = `b245f70b37094dbc1efdf261b51f9f7f3c48cdcbbfc00411aeda5330db0528ef` (zgodny z pinem). Ścieżka źródłowa plików w archiwum tagu: `packages/arksylab-js/src/` (10 `.js` w tym katalogu i 2 w `packages/arksylab-js/src/profile/` — razem 12 plików `.js`). Licencja MIT pakietu w `packages/arksylab-js/LICENSE`.
 - Odczytane wprost z kodu 1.1.2 i zapisane w `KONTEKST.md` kontrakty: `checkSend({profile, carrier, text, mode, hasPassphrase})`, `buildSendLine` i `adverbCarriers = ['ppowiedz','pkrzyknij','"']`, `createCodec` (`encodeForSend`, `decodePayload`, `processLine` — `processLine` zwraca obiekt `{matched, line, mode, dialectId, content, skipTokens}` lub `{matched:false}`; nie zwraca gotowego obiektu bufora — podmianę robimy sami przez `line.replace` na podstawie długości `matchSpeakingLine(...).payload`), `translate(key, params, locale)` i dokładne parametry wszystkich kluczy komunikatów, `buildHelp`/`buildWidthHelpBlock` w `commands.js`, pełny `width.js` (`readWidthFromGmcp(packageName, payload, config)` wołane wewnątrz reducera dla `event.type === 'gmcp'` z `{package, payload}`, reducer sam emituje `notify` dla `command` `status`/`auto`/`reset` i buduje parametry `notify` przez `notifyOf`, `renderWidthNotice(effect)` dokleja `wrapWarn` tylko gdy `effect.warn === true`).
 - Wykonany test Playwright na wdrożonym kliencie (Chromium, `https://delwing.github.io/arkadia-web-client-extension/`): pełne wyniki w `KONTEKST.md` sekcja 5.5. Pliki tymczasowe sondy Playwright usunięte (`/tmp/pw-verify` nie istnieje); pozostałe osierocone procesy Chromium z przerwanego skryptu zamknięte (procesy przeglądarki pulpitu środowiska z PID rodzica 58 pozostawione nietknięte — nie pochodzą z naszych testów).
+
+### E0 i E1 — wykonanie i dowody (2026-12-22)
+- Commit E0 na `main`: `de53e20eb7e9507205a57ef8e034a77d0b5a0e4d`, drzewo `18e03c97d72ec7f28efab300fd14022d3c2f7255`, rodzic `122405348378557ca028ca86f3b5ddcebc6d7661`. Ścieżki w korzeniu po commicie: `KONTEKST.md`, `LICENSE`, `PLAN.md`, `README.md`. Treść obu nowych plików zweryfikowana bajtowo z lokalnym źródłem. CI w E0: brak workflow (zgodnie z oczekiwaniem).
+- Doprecyzowania w `KONTEKST.md` po odczycie kodu klienta i biblioteki przed E1:
+  - `PluginManager.ts:322–325` czyta `module.stableId` — eksport nazwany modułu `export const stableId = 'arksylab'`; typ `PluginInfo` z `latest/index.d.ts` nie zawiera pola `stableId`. Test E1 po korekcie przed GREEN sprawdza `mod.stableId` oraz `info` zgodne z `PluginInfo`.
+  - Pełny tekst licencji MIT z `packages/arksylab-js/LICENSE` ma linię `Copyright (c) 2026 Isithunzi` (bez `000`) — skopiowany wprost do `THIRD-PARTY-NOTICES.md` i asercji testu.
+  - `pluginImport.worker.ts`: `plugin.json` w korzeniu, każdy plik poza `plugin.json` ładowany do mapy `files` jako tekst (`language` z rozszerzenia), `onResolve` tylko dla `./`/`../` i doklejanie `.ts`/`.js`/`.json`. Zapisano regułę importów względnych z pełnym rozszerzeniem w `KONTEKST.md`.
+  - Wrapper `@dargoth-client/plugin-types@1.0.1` ma w `package.json` `types: "index.d.ts"`, a `index.d.ts` robi `export * from './latest/index'`. `npm run types` pobiera aktualne typy do `node_modules/@arkadia/plugin-types/latest/` (npm 11 pomija postinstall — krok jawny w CI zweryfikowany).
+- Dowód RED E1 (na drzewie E0 `de53e20` + same 3 pliki testów, bez `package.json` i implementacji):
+  - Polecenie Node 20 (`v20.20.2`): `node --test tests/*.test.mjs` w `/tmp/arksylab-work` → kod wyjścia `1`, `# tests 8`, `# pass 0`, `# fail 8`.
+  - Polecenie Node 24 (`v24.24.0` przez `npm exec --yes --package=node@24`): `node --test tests/*.test.mjs` w `/tmp/arksylab-work` → kod wyjścia `1`, `tests 8`, `pass 0`, `fail 8`.
+  - Lista 8 nieudanych pozycji (identyczna na Node 20 i 24):
+    1. `tests/commit_msg.test.mjs` (ładowanie pliku: `ERR_MODULE_NOT_FOUND` dla `scripts/lint_commit_msg.mjs`),
+    2. `tests/repo_hygiene.test.mjs` (ładowanie pliku: `ERR_MODULE_NOT_FOUND` dla `scripts/check_hygiene.mjs`),
+    3. `plugin.json has canonical entryPoint, version and dual licenses` (ENOENT `plugin.json`),
+    4. `package.json is private ESM with zero runtime dependencies and pinned exact scripts` (ENOENT `package.json`),
+    5. `package-lock.json root devDependencies match package.json` (ENOENT `package-lock.json`),
+    6. `tsconfig.json and THIRD-PARTY-NOTICES.md cover compiler settings and MIT notice` (ENOENT `tsconfig.json`),
+    7. `build script bundles a single ESM file importable in Node with consistent version` (brak skutku `scripts/build.js`),
+    8. `CI workflow has read permissions, Node 20/22/24 matrix and explicit npm run types before typecheck` (ENOENT `.github/workflows/tests.yml`).
+- GREEN i bramki lokalne E1 (po implementacji, przed commitem):
+  - Symulacja czystego CI w nowym katalogu `/tmp/e1-ci-sim` (skopiowane wyłącznie pliki śledzone bez `node_modules`): `npm ci` → `npm run types` (pobrało typy klienta) → `npm run typecheck` (exit 0) → `npm run build` (`dist/plugin.js` utworzony) → `npm test` na Node 20: `tests 38, pass 38, fail 0` oraz `node --test tests/*.test.mjs` na Node 24: `tests 38, pass 38, fail 0`.
+  - Skan higieny: `scannedFiles: 18`, `violations: []` (po wyeliminowaniu samowykrywania literałów regexa skanera i literału próbki w teście — oba składane w czasie wykonania).
+  - Linter komunikatu commitu przed wysyłką: exit 0 dla komunikatu E1. SHA commitu E1 i wynik CI zostaną wpisane do `PLAN.md` commitem następnego etapu (SHA commitu nie może zawierać samego siebie).
+

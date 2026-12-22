@@ -1,0 +1,22 @@
+{
+  "name": "ArkSylab",
+  "entryPoint": "index.ts",
+  "version": "1.0.0",
+  "metadata": {
+    "name": "ArkSylab",
+    "version": "1.0.0",
+    "author": "Isithunzi000",
+    "description": "Sylabowy kamuflaż mowy w kliencie Dargoth: tryb jawny i tryb z hasłem. Lokalny prefiks as/ash i komenda /arksylab."
+  },
+  "licenses": [
+    {
+      "component": "ArkSylab (plugin)",
+      "license": "AGPL-3.0"
+    },
+    {
+      "component": "arksylab-js (biblioteka sylab)",
+      "license": "MIT"
+    }
+  ],
+  "folders": []
+}
