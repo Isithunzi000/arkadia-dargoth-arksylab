@@ -18,5 +18,8 @@
       "license": "MIT"
     }
   ],
-  "folders": []
+  "folders": [
+    "vendor",
+    "vendor/profile"
+  ]
 }

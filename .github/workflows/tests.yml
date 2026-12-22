@@ -25,6 +25,8 @@ jobs:
         run: npm ci
       - name: Refresh plugin types explicitly
         run: npm run types
+      - name: Verify vendored library offline
+        run: python3 scripts/vendor_library.py --verify-only
       - name: Typecheck
         run: npm run typecheck
       - name: Build
