@@ -66,16 +66,22 @@ function runScript(args, opts = {}) {
   return spawnSync('python3', [script, ...args], { encoding: 'utf8', timeout: 60000, ...opts });
 }
 
-test('script module imports without side effects and exposes main()', () => {
+test('script module imports without side effects, exposes main() and leaves no pycache', t => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'arksylab-imp-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  const copy = path.join(tmp, 'vendor_library.py');
+  fs.copyFileSync(script, copy);
   const code = [
-    'import importlib.util, sys',
-    `spec = importlib.util.spec_from_file_location("vendor_lib", ${JSON.stringify(script)})`,
+    'import sys, importlib.util',
+    'sys.dont_write_bytecode = True',
+    `spec = importlib.util.spec_from_file_location("vendor_lib", ${JSON.stringify(copy)})`,
     'm = importlib.util.module_from_spec(spec)',
     'spec.loader.exec_module(m)',
     'assert callable(m.main)',
   ].join('\n');
-  const r = spawnSync('python3', ['-c', code], { encoding: 'utf8', timeout: 30000 });
+  const r = spawnSync('python3', ['-B', '-c', code], { encoding: 'utf8', timeout: 30000 });
   assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(fs.readdirSync(tmp), ['vendor_library.py']);
 });
 
 test('good tarball writes all 12 files atomically and idempotently, also via env path', t => {

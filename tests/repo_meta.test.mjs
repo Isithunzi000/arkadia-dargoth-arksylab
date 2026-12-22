@@ -97,3 +97,21 @@ test('CI workflow has read permissions, Node 20/22/24 matrix and explicit npm ru
   assert.ok(iCi !== -1 && iTypes > iCi && iTypecheck > iTypes && iTest > iTypecheck,
     `step order invalid: ci=${iCi}, types=${iTypes}, typecheck=${iTypecheck}, test=${iTest}`);
 });
+
+test('no Python bytecode caches (__pycache__ or .pyc) in repository tree', () => {
+  const hits = [];
+  const walk = dir => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (e.name === 'node_modules' || e.name === '.git' || e.name === 'dist') continue;
+      const full = path.join(dir, e.name);
+      if (e.isDirectory()) {
+        if (e.name === '__pycache__') hits.push(path.relative(root, full));
+        else walk(full);
+      } else if (e.name.endsWith('.pyc')) {
+        hits.push(path.relative(root, full));
+      }
+    }
+  };
+  walk(root);
+  assert.deepEqual(hits, []);
+});

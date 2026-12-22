@@ -202,7 +202,7 @@ Legenda: RED = lokalny dowód (Node 20 / Node 24), GREEN = pełna bramka lokalna
 |---|---|---|---|---|---|---|
 | E0 | `KONTEKST.md` + `PLAN.md` w repo | [x] | commit bazowy dokumentów (SHA wpisane w dzienniku przy E1) | nie dotyczy (dokumentacja) | nie dotyczy | brak workflow przed E1 |
 | E1 | Szkielet, typy, build, lint, CI, higiena | [x] | `3c030e59382ed29036b0eede613dd92471af38c8` | Node 20: 0/8 pass (8 fail, exit 1); Node 24: 0/8 pass (8 fail, exit 1) | 38/38 (Node 20) i 38/38 (Node 24) po czystym `npm ci`; `tsc` 0; build OK | wpisane w dzienniku |
-| E2 | Pin 1.1.2 i vendor 12 plików + offline guard | [x] | wpisany w dzienniku przy E3 | Node 20: 38/48 pass, 10 fail (exit 1); Node 24: 38/48 pass, 10 fail (exit 1) | 48/48 (Node 20) i 48/48 (Node 24); `tsc` 0; vendor:check OK; higiena 0 naruszeń | wpisany w dzienniku przy E3 |
+| E2 | Pin 1.1.2 i vendor 12 plików + offline guard | [x] | `f708ddf071a693f0df97680626eb8035ef357082` | Node 20: 38/48 pass, 10 fail (exit 1); Node 24: 38/48 pass, 10 fail (exit 1) | 48/48 (Node 20) i 48/48 (Node 24); `tsc` 0; vendor:check OK; higiena 0 naruszeń | wpisany w dzienniku przy E3 |
 | E3 | `src/engine.ts` + `src/state.ts` (klucz 1×, dialekt, kolory, zmiana postaci) | [ ] | — | — | — | — |
 | E4 | Odbiór i podmiana `src/receive.ts` | [ ] | — | — | — | — |
 | E5 | Wysyłka `as`/`ash` `src/send.ts` i hook | [ ] | — | — | — | — |
@@ -260,4 +260,10 @@ Legenda: RED = lokalny dowód (Node 20 / Node 24), GREEN = pełna bramka lokalna
   - `package.json`: dodany skrypt `"vendor:check": "python3 scripts/vendor_library.py --verify-only"` (bez zmian w zależnościach — lockfile zgodny). `plugin.json` `folders`: `["vendor", "vendor/profile"]`. Workflow CI rozszerzony o krok `Verify vendored library offline` (`python3 scripts/vendor_library.py --verify-only`) przed `typecheck` — offline i bez pobierania archiwum na runnerze.
   - Bramka lokalna po implementacji: `npm run typecheck` exit `0`, `npm run build` OK, `npm run vendor:check` `verified: 12`, `npm test` na Node 20 `tests 48, pass 48, fail 0`, `node --test tests/*.test.mjs` na Node 24 `tests 48, pass 48, fail 0`, skan higieny `scannedFiles: 34, violations: []`.
   - SHA commitu E2 i wynik CI zostaną wpisane do `PLAN.md` commitem etapu E3.
+
+### E2b — sprzątanie artefaktu `.pyc` (2026-12-22)
+- W commit E2 (`f708ddf071a693f0df97680626eb8035ef357082`, CI potem `success` na 20.x/22.x/24.x) wszedł omyłkowo plik `scripts/__pycache__/vendor_library.cpython-312.pyc`, zapisany przez interpreter Pythona podczas testu ładującego moduł skryptu. Zgodnie z zasadą zakazu force-push i zachowania historii pozostawiono go w historii i usunięto osobnym commitem.
+- Lokalny RED dla poprawki: test `no Python bytecode caches (__pycache__ or .pyc) in repository tree` + izolacja testu importu w tymczasowym katalogu z `-B` i `sys.dont_write_bytecode` → na stanie z obecnym `scripts/__pycache__`: exit `1`, `# pass 48`, `# fail 1` (padł test obecności `__pycache__`).
+- Poprawka: usunięto katalog `scripts/__pycache__`, dopisano `__pycache__/` i `*.pyc` do `.gitignore`, test importu kopiuje skrypt do świeżego katalogu tymczasowego i sprawdza brak powstania `__pycache__`, test drzewa zabrania `.pyc`/`__pycache__` w repo.
+- GREEN lokalnie po poprawce: `npm run typecheck` exit 0, Node 20 `49/49` pass, Node 24 `49/49` pass, skan higieny `violations: []`. Weryfikacja po commicie potwierdzi brak jakiegokolwiek `.pyc` w zdalnym drzewie.
 
