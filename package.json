@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/*.test.mjs",
     "build": "node scripts/build.js",
-    "vendor:check": "python3 scripts/vendor_library.py --verify-only"
+    "vendor:check": "python3 scripts/vendor_library.py --verify-only",
+    "build:release": "node scripts/build_release.mjs"
   },
   "devDependencies": {
     "@arkadia/plugin-types": "npm:@dargoth-client/plugin-types@1.0.1",

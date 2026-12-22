@@ -1,0 +1,51 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+let engP;
+const getEng = () => (engP ??= import('../src/engine.ts'));
+
+function readReadme() {
+  return fs.readFileSync(path.join(root, 'README.md'), 'utf8');
+}
+
+test('README documents version, every bilingual subcommand name and every carrier', async () => {
+  const eng = await getEng();
+  const readme = readReadme();
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, 'plugin.json'), 'utf8'));
+  assert.ok(readme.includes(manifest.version), `README states current version ${manifest.version}`);
+
+  const allSubcommands = new Set([
+    ...Object.values(eng.engine.COMMAND_NAMES.pl),
+    ...Object.values(eng.engine.COMMAND_NAMES.en),
+  ]);
+  for (const sub of allSubcommands) {
+    assert.ok(readme.includes(sub), `README documents subcommand: ${sub}`);
+  }
+  for (const carrier of eng.profile.carrierCommands) {
+    assert.ok(readme.includes(carrier), `README documents carrier: ${carrier}`);
+  }
+  assert.ok(readme.includes('/arksylab') && readme.includes('as ') && readme.includes('ash '));
+});
+
+test('README explains exact target cases, RAM cache, silent odmien and ZIP import behavior', () => {
+  const readme = readReadme();
+  for (const term of ['Celownik', 'Dopełniacz', 'ob_', '100', 'odmien', 'plugin.json', 'ZIP']) {
+    assert.ok(readme.includes(term), `README missing required explanation term: ${term}`);
+  }
+  assert.ok(/histori/i.test(readme), 'mentions local command history behavior');
+  assert.ok(/nowy wpis|nowym ID|nowy identyfikator/i.test(readme), 'explains re-import ZIP creates new editor entry');
+});
+
+test('README contains mandatory security warnings and zero marketplace or private claims', () => {
+  const readme = readReadme();
+  const lower = readme.toLowerCase();
+  assert.ok(/jawn/i.test(readme), 'warns open mode is plaintext/camouflage');
+  assert.ok(lower.includes('lokaln') && (lower.includes('przeglądark') || lower.includes('storage')), 'warns passphrase stored in local client storage');
+  assert.ok(lower.includes('pfs') || lower.includes('perfect forward'), 'mentions lack of PFS');
+  assert.ok(!lower.includes('marketplace'), 'README must not advertise or discuss marketplace distribution');
+  assert.ok(!lower.includes('arkadia-package-publish'));
+});

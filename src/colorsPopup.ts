@@ -22,7 +22,6 @@ interface DomRefs {
 }
 
 export function createColorsPopup(deps: ColorsPopupDeps) {
-  const doc = deps.doc ?? document;
   let refs: DomRefs | null = null;
   let popupHandle: import('@arkadia/plugin-types').PersistentPopupHandle | null = null;
   let destroyed = false;
@@ -65,6 +64,7 @@ export function createColorsPopup(deps: ColorsPopupDeps) {
   };
 
   const buildDom = (): HTMLDivElement => {
+    const doc = deps.doc ?? document;
     const root = doc.createElement('div');
     root.className = 'popup-stack';
     root.style.padding = '10px 12px';

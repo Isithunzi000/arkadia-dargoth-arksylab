@@ -209,8 +209,8 @@ Legenda: RED = lokalny dowód (Node 20 / Node 24), GREEN = pełna bramka lokalna
 | E6 | Komendy `/arksylab` `src/commands.ts` | [x] | `726591ff2ac10ad9cba9ae87a682509203dc5b26` | Node 24: 72/78 pass, 6 fail (exit 1) | Node 24: 78/78 pass, `tsc` 0, higiena 0 | wpisany w dzienniku przy E7 |
 | E7 | Szerokość i bridge GMCP (`widthController`, `gmcpBridge`) | [x] | `bea5de7ac05ca16f6e785ff41e3d95c4cc51e055` | Node 24: 78/89 pass, 11 fail (exit 1) | Node 24: 89/89 pass, `tsc` 0, higiena 0 | wpisany w dzienniku przy E8 |
 | E8 | Auto-dialekt lazy, LRU 100 odmian i cichy `odmien` | [x] | `579bbe3295a297616e4901e9567b9abfa3f9416d` | Node 24: 89/102 pass, 13 fail (exit 1) | Node 24: 102/102 pass, `tsc` 0, higiena 0 | wpisany w dzienniku przy E9 |
-| E9 | Okno kolorów `colorsPopup` (+ Playwright light/dark) | [x] | wpisany w dzienniku przy E10 | Node 24: 102/108 pass, 6 fail (exit 1) | Node 24: 108/108 pass, `tsc` 0, higiena 0, Chromium light/dark OK | wpisany w dzienniku przy E10 |
-| E10 | Integracja `index.ts`, release ZIP+JS, `README.md` | [ ] | — | — | — | — |
+| E9 | Okno kolorów `colorsPopup` (+ Playwright light/dark) | [x] | `409b61936165d7409ad7dc4aa17a8198437c7241` | Node 24: 102/108 pass, 6 fail (exit 1) | Node 24: 108/108 pass, `tsc` 0, higiena 0, Chromium light/dark OK | wpisany w dzienniku przy E10 |
+| E10 | Integracja `index.ts`, release ZIP+JS, `README.md` | [x] | wpisany w dzienniku przy E11 | Node 24: 108/116 pass, 8 fail (exit 1) | Node 24: 116/116 pass (po czystym `npm ci`), `tsc` 0, build + release ZIP/JS OK, higiena 0 | wpisany w dzienniku przy E11 |
 | E11 | Wydanie GitHub: tag `v1.0.0` + Release `ArkSylab v1.0.0` (bez marketplace) | [ ] | — | nie dotyczy (audyt + CI) | — | — |
 
 ## 6. Dziennik zdarzeń i weryfikacji
@@ -351,4 +351,23 @@ Legenda: RED = lokalny dowód (Node 20 / Node 24), GREEN = pełna bramka lokalna
 - GREEN E9 na Node 24: `npm run typecheck` exit 0, `npm test` `tests 108, pass 108, fail 0`, skan higieny `scannedFiles: 53, violations: []`. Atrapa DOM w testach rzuca wyjątek na `innerHTML`/`outerHTML`/`insertAdjacentHTML` i sprawdza listę zakazanych tokenów Bootstrapa.
 - Lokalny test Playwright w prawdziwym Chromium (strona offline na `127.0.0.1`, bundel `colorsPopup.ts` przez esbuild, bez gry i bez danych logowania): motyw jasny i ciemny z zestawami zmiennych `--popup-*` — tło sekcji `rgb(255, 255, 255)` i `rgb(30, 30, 36)`, wymiary okna 900×213 (kontener testowy), `rootFont` niepusty, poprawny sync hex ↔ picker i koloru podglądu (CSSOM zwraca `rgb(18, 52, 86)` dla `#123456` — pierwsza próba skryptu porównała z literałem hex i asercję znormalizowano), odmowa zapisu przy `#zzzzzz` z komunikatem `#rrggbb` widocznym (`display: block`), sync po natywnym pickerze, reset do domyślnych czyszczący błąd, po `destroy()` brak `.popup-stack` w dokumencie i brak przycisku menu. `errors: []` (0 błędów strony). Katalog roboczy `/tmp/e9-ui-check` usunięty po teście, przeglądarka zamknięta w `finally`.
 - SHA commitu E9 i wynik CI zostaną wpisane do `PLAN.md` commitem E10.
+
+### E10 — wykonanie i dowody (2026-12-22)
+- CI E9 potwierdzone przed E10: commit `409b61936165d7409ad7dc4aa17a8198437c7241`, workflow `Tests` `success`, job `unit (24.x)` `success`.
+- Audyt importów przed E10: wszystkie importy runtime w `index.ts` i `src/*.ts` są względne z pełnym rozszerzeniem `.ts` (poza `vendor/index.js` z `.js`), a wszystkie `@arkadia/plugin-types` tylko jako czyste `import type` (esbuild TS loader usuwa je w całości — bundel nie ma żadnych zewnętrznych importów runtime).
+- Dowód RED E10 na starym drzewie (`index.ts` był jeszcze minimalnym stubem z E1 rejestrującym 0 triggerów i hooków, `README.md` było szkicem 68 B, brak `scripts/build_release.mjs`), Node 24 `v24.24.0`:
+  - Pierwszy przebieg dał 7 fail / 109 pass, bo jeden nowy test cyklu życia sprawdzał tylko widoczność ręcznego `odmien` — co stary stub bez triggerów spełniał próżniowo. Wzmocniono go o twarde wymaganie wysłania własnego tła `odmien` i schowania jego nagłówka, 6 przypadków oraz linii `Rozpoznawane nazwy:` (z dopiero potem wypuszczeniem ręcznego bloku `odmien`).
+  - Poprawiony RED: exit `1`, `tests 116`, `pass 108`, `fail 8` — wszystkie 108 testów E1–E9 przeszło i padły dokładnie wszystkie 8 nowych testów:
+    1. `full plugin init registers all subsystems, is idempotent on repeated init and cleans to zero on destroy`,
+    2. `end-to-end through plugin hooks and triggers: passphrase, open/keyed sends, speech decode, commands, switch and reload`,
+    3. `background odmien lines are hidden in integrated plugin while manual odmien lines stay visible`,
+    4. `release build produces byte-reproducible zip and self-contained ESM js named with version`,
+    5. `zip has flat root plugin.json and exact runtime files, and bundles in simulated pluginImport.worker.ts virtual FS`,
+    6. `README documents version, every bilingual subcommand name and every carrier`,
+    7. `README explains exact target cases, RAM cache, silent odmien and ZIP import behavior`,
+    8. `README contains mandatory security warnings and zero marketplace or private claims`.
+- Implementacja E10 i pierwsza iteracja GREEN: 115/116 — jedyną porażką był błąd asercji w teście (`assert.equal` porównał dwa różne obiekty `{ sent: false }` po referencji zamiast `assert.deepEqual`); poprawiono asercję. Dodatkowo w `colorsPopup.ts` pobieranie `document` przeniesiono do środka `buildDom()` (leniwie), żeby pełne `init` działało w Node bez globalnego DOM. Test `repo_meta` dla bundla zaktualizowany tak, by sprawdzał eksporty i idempotentne `destroy()` zamiast wołać pełne `init` z pustym obiektem `{}` (pełne `init` na bogatym mocku sprawdza `lifecycle.test.mjs`).
+- Pełna symulacja czystego CI w świeżym katalogu na Node 24 (`npm ci` bez `node_modules`, `npm run types`, `python3 scripts/vendor_library.py --verify-only`, `npm run typecheck`, `npm run build`, `npm test`): exit 0 na każdym kroku, testy `tests 116, pass 116, fail 0`. Bundle `dist/plugin.js` ~104 kB (cała biblioteka + adapter). Skan higieny na roboczym drzewie: `scannedFiles: 58, violations: []`.
+- Paczki wydania z E10: `arksylab-dargoth-1.0.0.zip` (65422 B, 28 wpisów płaskich w korzeniu, powtarzalny bajtowo między dwoma budowaniami — sprawdzone w teście) oraz `arksylab-dargoth-1.0.0.js` (importowalny w izolowanym katalogu bez `node_modules`). Test paczki odpakowuje ZIP przez Python `zipfile`, buduje go **dokładną logiką `virtualFsPlugin` z `pluginImport.worker.ts`** (`filter: /^\./`, rozwiązywanie `./` i `../`, `export * from 'entry'`, `format: 'esm'`, `target: 'es2020'`), importuje wynik w Node, uruchamia `init` i `destroy` na mocku API i potwierdza zarejestrowanie triggerów oraz pełne posprzątanie po `destroy` (0 triggerów i 0 hooków). Hashe z E10 zapisane w `KONTEKST.md` (w E11 liczone i sprawdzane ponownie na finalnym commicie wydania).
+- SHA commitu E10 i wynik CI zostaną wpisane do `PLAN.md` commitem rejestru wydania w E11.
 
