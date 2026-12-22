@@ -5,13 +5,13 @@ Kamuflaż mowy w sylaby dla klienta Dargoth w grze Arkadia. Wtyczka zamienia Two
 - `as` — tryb otwarty: kamuflaż bez hasła. Odczyta go każdy, kto ma wtyczkę.
 - `ash` — tryb z hasłem: szyfrowany. Odczyta go tylko osoba ze wspólnym hasłem.
 
-Osoby bez wtyczki widzą w grze same sylaby przy obu trybach. Ustawienia są zapisywane osobno dla każdej postaci. Wersja: **1.0.3**.
+Osoby bez wtyczki widzą w grze same sylaby przy obu trybach. Ustawienia są zapisywane osobno dla każdej postaci. Wersja: **1.0.4**.
 
 ## Instalacja
 
 ### Z paczki ZIP
 
-1. Pobierz [arksylab-dargoth-1.0.3.zip](https://github.com/Isithunzi000/arkadia-dargoth-arksylab/releases/latest/download/arksylab-dargoth-1.0.3.zip).
+1. Pobierz [arksylab-dargoth-1.0.4.zip](https://github.com/Isithunzi000/arkadia-dargoth-arksylab/releases/latest/download/arksylab-dargoth-1.0.4.zip).
 2. W kliencie: menu `⋯` → **Wtyczki** → **Dodaj plugin** → **Importuj ZIP** → wskaż pobrany plik.
 3. Zrestartuj klienta.
 

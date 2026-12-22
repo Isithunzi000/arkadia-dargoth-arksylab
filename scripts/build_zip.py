@@ -28,16 +28,16 @@ def collect_paths(root: Path) -> list[str]:
     return ordered
 
 
-def build_zip(root: Path, out: Path) -> dict:
+def build_zip(root: Path, out: Path, staging_dir: Path | None = None) -> dict:
     manifest = json.loads((root / 'plugin.json').read_text(encoding='utf-8'))
-    rels = collect_paths(root)
+    rels = ['index.ts', 'plugin.json'] if staging_dir is not None else collect_paths(root)
     out.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=str(out.parent), prefix='.zip-build-', suffix='.tmp')
     os.close(fd)
     try:
         with zipfile.ZipFile(tmp, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
             for rel in rels:
-                data = (root / rel).read_bytes()
+                data = ((staging_dir or root) / rel).read_bytes()
                 zi = zipfile.ZipInfo(filename=rel, date_time=(1980, 1, 1, 0, 0, 0))
                 zi.compress_type = zipfile.ZIP_DEFLATED
                 zi.create_system = 3
@@ -62,14 +62,19 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description='Build deterministic plugin source ZIP')
     parser.add_argument('--root', default=str(root_default))
     parser.add_argument('--out', default=None)
+    parser.add_argument('--staging-dir', default=None)
     args = parser.parse_args(argv)
     root = Path(args.root).resolve()
+    staging = Path(args.staging_dir).resolve() if args.staging_dir else None
     if args.out:
         out = Path(args.out).resolve()
     else:
         version = json.loads((root / 'plugin.json').read_text(encoding='utf-8'))['version']
         out = root / 'dist' / f'arksylab-dargoth-{version}.zip'
-    result = build_zip(root, out)
+    if args.out is None and staging is not None:
+        sv = json.loads((staging / 'plugin.json').read_text(encoding='utf-8'))['version']
+        out = root / 'dist' / f"arksylab_{sv.replace('.', '_')}.zip"
+    result = build_zip(root, out, staging)
     print(json.dumps(result))
     return 0
 

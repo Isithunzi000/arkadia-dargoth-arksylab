@@ -415,3 +415,11 @@ Wyniki testu na prawdziwym serwerze gry w kliencie Dargoth (Chromium): jedna pos
 - Na rozkaz właściciela sekcja `## Instalacja` w README ma tylko dwie krótkie metody z krokami jak w ArkSzepta (ZIP i URL) oraz krótką `### Aktualizacja` (~855 znaków), bez wywodów o typach plików i bez wariantu wklejania kodu. ZIP prowadzi do `releases/latest/download/arksylab-dargoth-<wersja>.zip`, URL do `https://isithunzi000.github.io/arkadia-dargoth-arksylab/arksylab.js`.
 - Dodano `.github/workflows/pages.yml` (Node 24, pełne bramki jakości przed publikacją, `upload-pages-artifact@v3` i `deploy-pages@v4`, `build_type: workflow` w Pages) — ten sam mechanizm publikacji co w ArkSzepta.
 - Literówka w komunikacie wcześniejszego commita dokumentacji (`uprosz` zamiast `uprosc`) poprawiona nowym commitem zaczynającym się od `uprosc` (historia bez force-push).
+
+
+#### 7.18 Kontrakt publikacji katalogowej (mechanizm `arkadia-package-publish`, stan 2026-12-22) i przygotowanie 1.0.4
+
+- Katalog przyjmuje paczki ZIP z nazwą `arksylab_X_Y_Z.zip` (`ZIP_NAME_RX` podkreślenia). Dla naszych paczek katalogowych układ jak w ArkBiegu/ArkMailu: **tylko `index.ts` (bundel ESM) i `plugin.json` z `"folders": []`**. `index.ts` w ZIP musi mieć dokładnie jedno `const PLUGIN_VERSION = "X.Y.Z"` w cudzysłowie podwójnym (skrypt buildu przywraca `const` po esbuild). `plugin.json` `version` i `metadata.version` zgodne z nazwą ZIP.
+- Standardowe ręczne paczki `arksylab-dargoth-X.Y.Z.zip` i `.js` pozostają dla instalacji z README — w Release dokładamy osobno `arksylab_X_Y_Z.zip` (URL assetu `releases/download/vX.Y.Z/...` używany przez `zip_url` w `publish.py` i `verify.py`).
+- Pages musi serwować `index.json` z listą `plugins` zawierającą `{ name: "arksylab", zip, file: "arksylab.js", kb }` oraz bundel `arksylab.js` (`verify.py` porównuje sondą `import_probe.mjs` `PluginInfo` i ślady rejestracji z bundlem katalogu). `init()` zwraca teraz `PluginInfo` z `name`, `version`, `author` i `description`.
+- `EXPECTED_REPO_ID` w `verify.py` to repo `arkadia-package-publish` (`1360323352`) — bez zmian. Slug w katalogu: `arksylab` (był wolny/404). Konfiguracja slugów w `publish.py`/`verify.py`/`publish.yml` żyje w repo `Isithunzi000/arkadia-package-publish`; publikacja odbywa się WYŁĄCZNIE ręcznym dispatch `publish.yml` z `publish=true` i osobnym jawnego zlecenia.

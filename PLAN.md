@@ -557,3 +557,35 @@ Pełny zapis bez danych osobowych i nicków w `KONTEKST.md` pkt 7.14. W skrócie
 - Wersja pluginu pozostaje `1.0.3` (kod bez zmian, nowy plik URL publikuje ten sam skompilowany moduł); publikacja strony z URL do weryfikacji bajtowej i nagłówków następuje w CI na commicie zmiany, przed końcowym raportem.
 - **RED lokalny (Node `v24.24.0`)** na kodzie przed zmianą: **130 testów, 128 pass, 2 fail** — `README install gives direct latest zip link and real Pages js url, briefly` i `GitHub Pages workflow publishes root arksylab.js with Node 24 and workflow deployment`.
 - **GREEN lokalny (Node `v24.24.0`):** `npm test` **130 testów, 130 pass, 0 fail**, `typecheck`, `build` i weryfikacja pinu biblioteki zielone.
+
+## Etap E17 — gotowość na katalog Dargoth bez publikacji do katalogu (1.0.3 → 1.0.4) (2026-12-22)
+
+### Audyt mechanizmu `Isithunzi000/arkadia-package-publish` (świeży `HEAD 4dca9eb`)
+
+Sprawdzono aktualny kod `scripts/publish.py`, `scripts/verify.py`, `scripts/import_probe.mjs`, `.github/workflows/publish.yml` i publiczne API katalogu (`GET` bez POST-ów). Stan na moment audytu:
+- Slug `arksylab` w katalogu jest **wolny** (`GET /api/v1/plugins/arksylab` → HTTP 404, `/api/v1/plugins?slugs=arksylab` → `{"items":[]}`). Pierwsza publikacja będzie więc nowym wpisem bez ręcznego wpisu sprzed OIDC.
+- `EXPECTED_REPO_ID` w `verify.py` (`1360323352`) to ID repozytorium **`arkadia-package-publish`** — wszystkie publikacje OIDC mają `provenance.repositoryId` z workflow w tym repo, więc stała zostaje bez zmian.
+- Workflow w `arkadia-package-publish` mają wyłącznie `workflow_dispatch` lub `workflow_call` — **sam push na `main` tam nie uruchamia publikacji ani próbek**.
+- Wymagania mechanizmu dla nowego sluga:
+  - `ZIP_NAME_RX` `^([a-z0-9_]+)_(\d+)_(\d+)_(\d+)\.zip$` → paczka `arksylab_1_0_4.zip` (podkreślenia, nie myślniki);
+  - `PLUGIN_VERSION_RX` `const\s+PLUGIN_VERSION\s*=\s*"([^"]+)"` dokładnie 1 trafienie w `index.ts` wewnątrz ZIP — po esbuild top-level `const` staje się `var`, więc skrypt przywraca `const` (wzorzec `scripts/bundle.mjs` z ArkBiega);
+  - paczka katalogowa jak u ArkBiega i ArkMaila: **2 pliki** `index.ts` (zbundlowany ESM) i `plugin.json` z `"folders": []` (bez katalogów źródłowych; `hasSources: true` nadaje katalog za publikację OIDC);
+  - `plugin.json` `version` i `metadata.version` == wersja z nazwy paczki == `PLUGIN_VERSION`;
+  - `index.json` na Pages z wpisem `{ name: "arksylab", zip: "arksylab_1_0_4.zip", file: "arksylab.js", kb }` (`PLUGINS` w `publish.py` i `verify.py` używają `name` z `PLUGINS` i `zip` z `index.json`, a `zip_url` wskazuje asset GitHub Release);
+  - `verify.py` porównuje po publikacji `PluginInfo` i ślady rejestracji bundle'a z katalogu z `bundle_url` na Pages (`arksylab.js`) oraz zgodność wpisów `package.zip` z zip z `zip_url`.
+
+### Zmiany w wersji 1.0.4
+
+- `index.ts`: `PLUGIN_VERSION` podbity do `'1.0.4'`; `init()` zwraca teraz pełne `PluginInfo`: `{ name: 'ArkSylab', version: PLUGIN_VERSION, author: 'Isithunzi000', description: PLUGIN_DESCRIPTION }` (opis zgodny z `plugin.json metadata.description`, bez pustego opisu w katalogu). To motywuje patch-bump `1.0.3 → 1.0.4`.
+- `scripts/build_release.mjs`: buduje dodatkowo paczkę katalogową `arksylab_<X>_<Y>_<Z>.zip` (zbundlowany `index.ts` z przywróconym `const PLUGIN_VERSION = "..."` i `plugin.json` z `folders: []`); istniejące `arksylab-dargoth-<wersja>.js` i źródłowy `arksylab-dargoth-<wersja>.zip` bez zmian.
+- `scripts/build_zip.py`: opcja `--staging-dir` buduje deterministyczne 2-plikowe ZIP z gotowego katalogu; zwykły build ZIP źródłowego bez zmian.
+- `scripts/build_pages_index.mjs` i `.github/workflows/pages.yml`: Pages publikuje teraz oprócz `arksylab.js` także `index.json` w formacie ArkBiega wskazujący `arksylab_<X>_<Y>_<Z>.zip`.
+- Wersja podbita spójnie w `plugin.json` (oba pola), `package.json`, `package-lock.json`, `index.ts`, `README.md` i asercjach testów.
+
+### Dowód RED → GREEN (lokalnie, wyłącznie Node `v24.24.0`)
+
+- **RED** na kodzie `1.0.3` (commit `a31a9c3473c3c365829a65e791cc006ceec3d2e8`) z nowym plikiem `tests/marketplace_package.test.mjs`: **133 testy, 130 pass, 3 fail**, kod wyjścia `1`. Padły dokładnie 3 nowe testy (nazwa i układ paczki katalogowej, `PluginInfo` w zbundlowanym `index.ts`, budowniczy `index.json` i wpis w `pages.yml`). W pierwszym przebiegu GREEN przejściowo wykrył błędną podmianę kontekstu w `collect_paths` — poprawiono i ponowiono pełny zestaw.
+- **GREEN** po poprawce: `vendor_library.py --verify-only` `{"verified": 12}`, `tsc --noEmit` 0 błędów, `npm run build` sukces, `npm test` **133 testy, 133 pass, 0 fail** (higiena bez naruszeń).
+- **Niezależna kontrola prawdziwym kodem repo publikacyjnego lokalnie** (bez modyfikowania go i bez wysyłki):
+  - `publish.guard_zip('arksylab_1_0_4.zip', <bajty paczki>)` zwraca `'1.0.4'` bez wyjątku,
+  - `verify.run_probe` na bundlu z Pages, na `index.ts` z ZIP i na ponownie skompilowanym bundlu z tego `index.ts` daje identyczne ślady: `verify.compare_footprints` zwraca `[]` (0 różnic) dla obu par; `pluginInfo` = `{ name: 'ArkSylab', version: '1.0.4', author: 'Isithunzi000', description: '…' }`.
