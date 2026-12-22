@@ -304,3 +304,143 @@ test('non-targeted carriers keep NO_CONTENT_MSG and valid targeted sends stay in
   assert.equal(decodeTail(eng, sent[1].command, 'powiedz do szarego dziarskiego czlowieka ').dec.text, 'prawidlowa tresc');
   assert.ok(sent[2].command.startsWith('ppowiedz wesolo do karczmarza '));
 });
+
+const TARGET_REFUSAL = 'Nie rozpoznano odbiorcy lub brak treści wiadomości — nic nie wysłano.';
+const NO_CONTENT = 'Brak treści wiadomości — nic nie wysłano.';
+
+test('rejects semicolon in fallback recipient for szepnij with zero send and zero key derivation', async () => {
+  const eng = await getEng();
+  const send = await getSend();
+  const { deps, sent, printed, keyCalls } = makeDeps(eng);
+  const d = send.decideSend('szepnij karcz;powiedz tresc', 'open', deps);
+  assert.deepEqual(d, { kind: 'refuse', message: TARGET_REFUSAL });
+  assert.equal(send.createAsAshHook(deps)('as szepnij karcz;powiedz tresc'), null);
+  assert.equal(sent.length, 0);
+  assert.equal(keyCalls(), 0);
+  assert.deepEqual(printed, [TARGET_REFUSAL]);
+});
+
+test('rejects semicolon in fallback recipient for powiedz do and quote do', async () => {
+  const eng = await getEng();
+  const send = await getSend();
+  const { deps, sent } = makeDeps(eng);
+  for (const args of ['powiedz do karcz;krzyknij tresc', "' do karcz;krzyknij tresc"]) {
+    assert.deepEqual(send.decideSend(args, 'open', deps), { kind: 'refuse', message: TARGET_REFUSAL });
+  }
+  assert.equal(sent.length, 0);
+});
+
+test('rejects hash separator in fallback recipient for szepnij and powiedz do', async () => {
+  const eng = await getEng();
+  const send = await getSend();
+  const { deps, sent } = makeDeps(eng);
+  for (const args of ['szepnij karcz#taj tresc', 'powiedz do karcz#taj tresc']) {
+    assert.deepEqual(send.decideSend(args, 'open', deps), { kind: 'refuse', message: TARGET_REFUSAL });
+  }
+  assert.equal(sent.length, 0);
+});
+
+test('rejects semicolon in ppowiedz adverb with NO_CONTENT_MSG', async () => {
+  const eng = await getEng();
+  const send = await getSend();
+  const { deps, sent, keyCalls } = makeDeps(eng);
+  for (const args of ['ppowiedz wes;olo do karczmarza tresc']) {
+    assert.deepEqual(send.decideSend(args, 'open', deps), { kind: 'refuse', message: NO_CONTENT });
+    assert.deepEqual(send.decideSend(args, 'keyed', deps), { kind: 'refuse', message: NO_CONTENT });
+  }
+  assert.equal(sent.length, 0);
+  assert.equal(keyCalls(), 0);
+});
+
+test('rejects hash in pkrzyknij and quote adverbs with NO_CONTENT_MSG', async () => {
+  const eng = await getEng();
+  const send = await getSend();
+  const { deps, sent } = makeDeps(eng);
+  for (const args of ['pkrzyknij wes#olo tresc', '"wes#olo do karczmarza tresc']) {
+    assert.deepEqual(send.decideSend(args, 'open', deps), { kind: 'refuse', message: NO_CONTENT });
+  }
+  assert.equal(sent.length, 0);
+});
+
+test('bare as and ash with empty or whitespace args refuse with NO_CONTENT_MSG instead of unknownCarrier', async () => {
+  const eng = await getEng();
+  const send = await getSend();
+  const { deps } = makeDeps(eng);
+  for (const mode of ['open', 'keyed']) {
+    for (const args of ['', '   ']) {
+      assert.deepEqual(send.decideSend(args, mode, deps), { kind: 'refuse', message: NO_CONTENT });
+    }
+  }
+});
+
+test('hook on bare as and ash prints NO_CONTENT_MSG once per command and sends nothing', async () => {
+  const eng = await getEng();
+  const send = await getSend();
+  const { deps, sent, printed, keyCalls } = makeDeps(eng);
+  const hook = send.createAsAshHook(deps);
+  for (const c of ['as', 'ash', 'as   ', 'ash\t']) {
+    assert.equal(hook(c), null);
+  }
+  assert.deepEqual(printed, [NO_CONTENT, NO_CONTENT, NO_CONTENT, NO_CONTENT]);
+  assert.equal(sent.length, 0);
+  assert.equal(keyCalls(), 0);
+});
+
+test('separators inside message body remain safe to encode and produce syllable-only wire', async () => {
+  const eng = await getEng();
+  const send = await getSend();
+  const { deps } = makeDeps(eng);
+  const body = 'tresc; druga czesc #hasz';
+  const d = send.decideSend(`szepnij @1 ${body}`, 'open', deps);
+  assert.equal(d.kind, 'game');
+  assert.ok(!/[;#]/.test(d.wire));
+  assert.equal(decodeTail(eng, d.command, 'szepnij ob_101 ').dec.text, body);
+});
+
+test('client-side shortcuts @> and /ref-like names are left for client expandObjectShortcuts', async () => {
+  const eng = await getEng();
+  const send = await getSend();
+  const { deps } = makeDeps(eng);
+  for (const [args, prefix, rec] of [
+    ['szepnij @> tresc', 'szepnij @> ', '@>'],
+    ['powiedz do @tank tresc', 'powiedz do @tank ', 'do @tank'],
+  ]) {
+    const d = send.decideSend(args, 'open', deps);
+    assert.equal(d.kind, 'game');
+    assert.equal(d.recipient, rec);
+    assert.equal(decodeTail(eng, d.command, prefix).dec.text, 'tresc');
+  }
+});
+
+test('case-insensitive do in powiedz and quote still targets recipient instead of room speech', async () => {
+  const eng = await getEng();
+  const send = await getSend();
+  const { deps } = makeDeps(eng);
+  for (const [args, prefix] of [
+    ['powiedz DO karczmarza tresc', 'powiedz do karczmarza '],
+    ['powiedz Do karczmarza tresc', 'powiedz do karczmarza '],
+    ["' DO karczmarza tresc", "' do karczmarza "],
+  ]) {
+    const d = send.decideSend(args, 'open', deps);
+    assert.equal(d.kind, 'game', args);
+    assert.equal(d.recipient, 'do karczmarza');
+    assert.equal(decodeTail(eng, d.command, prefix).dec.text, 'tresc');
+  }
+});
+
+test('case-insensitive do at positions 0 and 1 in ppowiedz and quote keeps adverb and recipient', async () => {
+  const eng = await getEng();
+  const send = await getSend();
+  const { deps } = makeDeps(eng);
+  for (const [args, prefix, adv, rec] of [
+    ['ppowiedz DO karczmarza tresc', 'ppowiedz do karczmarza ', null, 'do karczmarza'],
+    ['ppowiedz Wesolo DO karczmarza tresc', 'ppowiedz Wesolo do karczmarza ', 'Wesolo', 'do karczmarza'],
+    ['" Wesolo Do karczmarza tresc', '" Wesolo do karczmarza ', 'Wesolo', 'do karczmarza'],
+  ]) {
+    const d = send.decideSend(args, 'open', deps);
+    assert.equal(d.kind, 'game', args);
+    assert.equal(d.adverb, adv);
+    assert.equal(d.recipient, rec);
+    assert.equal(decodeTail(eng, d.command, prefix).dec.text, 'tresc');
+  }
+});

@@ -93,6 +93,7 @@ function pickTarget(text: string, preferCase: 'Celownik' | 'Dopelniacz', allowSi
     return { target: explicit, content: after };
   }
 
+
   const pool = buildPhrasePool(deps, preferCase);
   const lower = trimmed.toLowerCase();
   let best: PoolEntry | null = null;
@@ -124,6 +125,7 @@ export function decideSend(argsText: string, mode: 'open' | 'keyed', deps: SendD
   const codec = deps.codec ?? defaultCodec;
   const locale = profile.locale || 'pl';
   const trimmedArgs = argsText.trim();
+  if (!trimmedArgs) return { kind: 'refuse', message: NO_CONTENT_MSG };
 
   let carrierToken: string;
   let restText: string;
@@ -156,7 +158,7 @@ export function decideSend(argsText: string, mode: 'open' | 'keyed', deps: SendD
     text = picked.content;
   } else if (carrier === 'powiedz' || carrier === "'") {
     const tokens = restText ? restText.split(/\s+/) : [];
-    if (tokens[0] === 'do') {
+    if (tokens[0]?.toLowerCase() === 'do') {
       const afterDo = tokens.slice(1).join(' ');
       const picked = pickTarget(afterDo, 'Dopelniacz', true, deps);
       if ('error' in picked) return { kind: 'refuse', message: TARGET_REFUSAL_MSG };
@@ -171,7 +173,7 @@ export function decideSend(argsText: string, mode: 'open' | 'keyed', deps: SendD
     if (!text) return { kind: 'refuse', message: NO_CONTENT_MSG };
   } else if (carrier === 'ppowiedz' || carrier === '"') {
     const tokens = restText ? restText.split(/\s+/) : [];
-    const k = tokens[0] === 'do' ? 0 : (tokens[1] === 'do' ? 1 : -1);
+    const k = tokens[0]?.toLowerCase() === 'do' ? 0 : (tokens[1]?.toLowerCase() === 'do' ? 1 : -1);
     if (k === 0 || k === 1) {
       adverb = k === 1 ? tokens[0] : null;
       const afterDoTokens = tokens.slice(k + 1);
@@ -192,6 +194,8 @@ export function decideSend(argsText: string, mode: 'open' | 'keyed', deps: SendD
     if (!adverb || !text) return { kind: 'refuse', message: NO_CONTENT_MSG };
   }
 
+  if (recipient !== null && /[;#]/.test(recipient)) return { kind: 'refuse', message: TARGET_REFUSAL_MSG };
+  if (adverb !== null && /[;#]/.test(adverb)) return { kind: 'refuse', message: NO_CONTENT_MSG };
   if (!text.trim()) return { kind: 'refuse', message: NO_CONTENT_MSG };
 
   const check = engine.checkSend({ profile, carrier, text, mode, hasPassphrase: deps.hasPassphrase() });

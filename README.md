@@ -5,13 +5,13 @@ Kamuflaż mowy w sylaby dla klienta Dargoth w grze Arkadia. Wtyczka zamienia Two
 - `as` — tryb otwarty: kamuflaż bez hasła. Odczyta go każdy, kto ma wtyczkę.
 - `ash` — tryb z hasłem: szyfrowany. Odczyta go tylko osoba ze wspólnym hasłem.
 
-Osoby bez wtyczki widzą w grze same sylaby przy obu trybach. Ustawienia są zapisywane osobno dla każdej postaci. Wersja: **1.0.4**.
+Osoby bez wtyczki widzą w grze same sylaby przy obu trybach. Ustawienia są zapisywane osobno dla każdej postaci. Wersja: **1.0.5**.
 
 ## Instalacja
 
 ### Z paczki ZIP
 
-1. Pobierz [arksylab-dargoth-1.0.4.zip](https://github.com/Isithunzi000/arkadia-dargoth-arksylab/releases/latest/download/arksylab-dargoth-1.0.4.zip).
+1. Pobierz [arksylab-dargoth-1.0.5.zip](https://github.com/Isithunzi000/arkadia-dargoth-arksylab/releases/latest/download/arksylab-dargoth-1.0.5.zip).
 2. W kliencie: menu `⋯` → **Wtyczki** → **Dodaj plugin** → **Importuj ZIP** → wskaż pobrany plik.
 3. Zrestartuj klienta.
 
@@ -38,15 +38,15 @@ Przykłady:
 - `as powiedz do karczmarza Psst` — wypowiedź do wybranej osoby.
 
 - **Nośniki:** `powiedz`, `szepnij`, `ppowiedz`, `krzyknij`, `pkrzyknij`, `'` i `"` (także sklejone `'tekst` i `"tekst`). Inne komendy są odrzucane lokalnie.
-- **Odmiana odbiorcy:** taka jak w grze — przy `szepnij` celownik (`karczmarzowi`), przy `powiedz do` dopełniacz (`karczmarza`). Wtyczka nie odmienia odbiorcy za Ciebie. Zamiast opisu możesz podać skrót z pokoju (`@1`) lub numer (`ob_101`).
+- **Odmiana odbiorcy:** taka jak w grze — przy `szepnij` celownik (`karczmarzowi`), przy `powiedz do` dopełniacz (`karczmarza`, słowo `do` może być też wielkimi literami). Wtyczka nie odmienia odbiorcy za Ciebie, a serwer sprawdza przypadek i istnienie odbiorcy. Zamiast opisu możesz podać skrót z pokoju (`@1`) lub numer (`ob_101`). Poza pulą znanych fraz wtyczka bierze jako odbiorcę pierwszy wyraz, więc przy wielowyrazowym opisie podawaj pełną formę albo `ob_`.
 - **Przysłówki:** w `pkrzyknij` pierwsze słowo to przysłówek (`as pkrzyknij glosno uwaga`, wymagane po nim słowa). W `ppowiedz` i `"` przysłówek działa tylko z `do`: `as ppowiedz wesolo do karczmarza czesc` albo `as "wesolo do karczmarza czesc`. Bez `do` cała reszta po nośniku idzie do treści. Słowo `do` w środku zdania nie obcina treści.
 - **Limity:** jedna linia, do 1241 bajtów treści przy `as` i 1214 bajtów przy `ash`. Dłuższa treść jest odrzucana przed wysłaniem.
 - **Odmowy lokalne** (nic nie idzie do gry):
-  - nośniki z odbiorcą bez odbiorcy lub bez treści: `Nie rozpoznano odbiorcy lub brak treści wiadomości — nic nie wysłano.`;
-  - `powiedz` w powietrze, `krzyknij` lub `pkrzyknij` bez treści: `Brak treści wiadomości — nic nie wysłano.`.
+  - nośniki z odbiorcą bez odbiorcy lub bez treści, znak `;` lub `#` w odbiorcy: `Nie rozpoznano odbiorcy lub brak treści wiadomości — nic nie wysłano.`;
+  - `powiedz` w powietrze, `krzyknij` lub `pkrzyknij` bez treści, znak `;` lub `#` w przysłówku oraz samo `as` lub `ash` bez dalszego tekstu: `Brak treści wiadomości — nic nie wysłano.`.
 - **Odbiór na ekranie:** sylaby zastępuje `w ArkSylab:` (otwarte) lub `w ArkSylab (haslo):` (hasłowe) i tekst w kolorze. Początek linii z nazwą mówiącego zostaje bez zmian. Tryb widać po napisie, nie tylko po kolorze.
 - **Brak właściwego hasła i zwykła mowa:** linia hasłowa bez hasła lub ze złym hasłem zostaje surowymi sylabami bez znacznika. Zwykła mowa też przechodzi bez zmian. Odczytany tekst pokazuje się jako zwykły tekst, nie jako kod strony. Autokorekta gry (wielka litera i kropka na końcu) nie przeszkadza.
-- **Średnik `;`:** nie łącz komend `as`/`ash` ani `/arksylab` średnikiem w jednej linii. Przy `as powiedz jeden; as powiedz dwa` wtyczka zapisze w pierwszej wypowiedzi całą resztę `jeden; as powiedz dwa`. Wpisuj je po jednej. Zwykłe komendy gry działają ze średnikiem normalnie.
+- **Średnik `;`:** nie łącz komend `as`/`ash` ani `/arksylab` średnikiem w jednej linii. Przy `as powiedz jeden; as powiedz dwa` wtyczka zapisze w pierwszej wypowiedzi całą resztę `jeden; as powiedz dwa`. Wpisuj je po jednej. Zwykłe komendy gry działają ze średnikiem normalnie. Średnik w treści jest bezpieczny do kodowania, ale nie używaj `;` ani `#` w odbiorcy ani w przysłówku — wtyczka odrzuci wtedy taką wypowiedź lokalnie.
 
 ## Komendy `/arksylab`
 
