@@ -1,0 +1,246 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+let engP, sendP;
+const getEng = () => (engP ??= import('../src/engine.ts'));
+const getSend = () => (sendP ??= import('../src/send.ts'));
+
+const ODM_FORMS = {
+  Mianownik: 'szary dziarski czlowiek',
+  Dopelniacz: 'szarego dziarskiego czlowieka',
+  Celownik: 'szaremu dziarskiemu czlowiekowi',
+  Biernik: 'szarego dziarskiego czlowieka',
+  Narzednik: 'szarym dziarskim czlowiekiem',
+  Miejscownik: 'szarym dziarskim czlowieku',
+};
+
+function makeDeps(eng, over = {}) {
+  const sent = [];
+  const printed = [];
+  const objects = over.objects || [
+    { num: 101, desc: 'szary dziarski czlowiek', shortcut: '1', __category: 'rest' },
+    { num: 102, desc: 'mlody wysoki elf', shortcut: '2', __category: 'rest' },
+  ];
+  const api = {
+    command: {
+      send(command, echo, options) {
+        sent.push({ command, echo, options });
+        return Promise.resolve();
+      },
+    },
+    output: {
+      print(text) { printed.push(text); },
+    },
+    objects: over.objectsThrow
+      ? { getObjectsOnLocation() { throw new Error('objects unavailable'); } }
+      : { getObjectsOnLocation: () => objects },
+  };
+  let getKeyCalls = 0;
+  const key = over.key || new Uint8Array(32).fill(5);
+  const deps = {
+    api,
+    hasPassphrase: over.hasPassphrase || (() => true),
+    getKey: over.getKey || (() => { getKeyCalls++; return key; }),
+    getDialectId: over.getDialectId || (() => 0),
+    getOdmianaForms: over.getOdmianaForms || ((desc) => desc === 'szary dziarski czlowiek' ? { cases: ODM_FORMS, keywords: ['karczmarz', 'wlasciciel'] } : undefined),
+  };
+  return { deps, sent, printed, keyCalls: () => getKeyCalls };
+}
+
+function decodeTail(eng, fullCommand, prefixText) {
+  assert.ok(fullCommand.startsWith(prefixText), `command "${fullCommand.slice(0, 80)}..." should start with "${prefixText}"`);
+  const wire = fullCommand.slice(prefixText.length);
+  const dec = eng.codec.decodePayload(wire, { defaultDialectId: 0, key: null });
+  return { wire, dec };
+}
+
+test('hook intercepts only whole as/ash tokens and returns undefined for other commands', async () => {
+  const eng = await getEng();
+  const send = await getSend();
+  const { deps, sent } = makeDeps(eng);
+  const hook = send.createAsAshHook(deps);
+  for (const c of ['powiedz hej', 'asymetria cos', 'asy test', 'ashley cos', '/arksylab status', 'opcje szerokosc 0']) {
+    assert.equal(hook(c), undefined, c);
+  }
+  assert.equal(sent.length, 0);
+
+  assert.equal(hook('as powiedz probka'), null);
+  assert.equal(sent.length, 1);
+  assert.equal(hook('ash powiedz probka kluczowa'), null);
+  assert.equal(sent.length, 2);
+});
+
+test('open powiedz preserves Polish diacritics inside payload, sends clean wire with preserveCase and echo false', async () => {
+  const eng = await getEng();
+  const send = await getSend();
+  const { deps, sent, printed } = makeDeps(eng);
+  const hook = send.createAsAshHook(deps);
+  const text = 'żółć śźęą i duże ZŁ';
+  assert.equal(hook(`as powiedz ${text}`), null);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].echo, false);
+  assert.deepEqual(sent[0].options, { preserveCase: true });
+  assert.ok(sent[0].command.startsWith('powiedz '), sent[0].command.slice(0, 40));
+  assert.ok(!sent[0].command.toLowerCase().startsWith('as '));
+  const wire = sent[0].command.slice('powiedz '.length);
+  assert.match(wire, /^[a-z ]+$/);
+  const dec = eng.codec.decodePayload(wire, { defaultDialectId: 0 });
+  assert.ok(dec);
+  assert.equal(dec.text, text);
+  assert.equal(printed.length, 0);
+});
+
+test('szepnij targets: single-word dative passed verbatim, multi-word dative from RAM pool, @shortcut and ob_', async () => {
+  const eng = await getEng();
+  const send = await getSend();
+  const { deps, sent } = makeDeps(eng);
+  const hook = send.createAsAshHook(deps);
+
+  hook('as szepnij karczmarzowi probka pierwsza');
+  hook('as szepnij andrzejowi probka druga');
+  hook('as szepnij szaremu dziarskiemu czlowiekowi trzecia proba');
+  hook('as szepnij @1 czwarta proba');
+  hook('as szepnij ob_102 piata proba');
+
+  assert.equal(sent.length, 5);
+  assert.deepEqual(decodeTail(eng, sent[0].command, 'szepnij karczmarzowi ').dec.text, 'probka pierwsza');
+  assert.deepEqual(decodeTail(eng, sent[1].command, 'szepnij andrzejowi ').dec.text, 'probka druga');
+  assert.deepEqual(decodeTail(eng, sent[2].command, 'szepnij szaremu dziarskiemu czlowiekowi ').dec.text, 'trzecia proba');
+  assert.deepEqual(decodeTail(eng, sent[3].command, 'szepnij ob_101 ').dec.text, 'czwarta proba');
+  assert.deepEqual(decodeTail(eng, sent[4].command, 'szepnij ob_102 ').dec.text, 'piata proba');
+});
+
+test('szepnij missing content or pool-only match without content refuses locally and sends nothing', async () => {
+  const eng = await getEng();
+  const send = await getSend();
+  const { deps, sent, printed } = makeDeps(eng);
+  const hook = send.createAsAshHook(deps);
+  assert.equal(hook('as szepnij'), null);
+  assert.equal(hook('as szepnij karczmarzowi'), null);
+  assert.equal(hook('as szepnij szaremu dziarskiemu czlowiekowi'), null);
+  assert.equal(sent.length, 0);
+  assert.equal(printed.length, 3);
+  for (const p of printed) assert.ok(!/\{[a-zA-Z]+\}/.test(p));
+});
+
+test('powiedz do strict pool match, powiedz without do and krzyknij and apostrophe forms', async () => {
+  const eng = await getEng();
+  const send = await getSend();
+  const { deps, sent, printed } = makeDeps(eng);
+  const hook = send.createAsAshHook(deps);
+
+  hook("as powiedz do szarego dziarskiego czlowieka tresc powiedzenia");
+  hook('as powiedz hej wszystkim');
+  hook('as krzyknij uwaga na polnoc');
+  hook("as 'sklejony apostrof dziala");
+  hook("as ' z odstepem");
+
+  assert.equal(sent.length, 5);
+  assert.equal(decodeTail(eng, sent[0].command, 'powiedz do szarego dziarskiego czlowieka ').dec.text, 'tresc powiedzenia');
+  assert.equal(decodeTail(eng, sent[1].command, 'powiedz ').dec.text, 'hej wszystkim');
+  assert.equal(decodeTail(eng, sent[2].command, 'krzyknij ').dec.text, 'uwaga na polnoc');
+  assert.equal(decodeTail(eng, sent[3].command, "' ").dec.text, 'sklejony apostrof dziala');
+  assert.equal(decodeTail(eng, sent[4].command, "' ").dec.text, 'z odstepem');
+
+  assert.equal(hook('as powiedz do nieznany-wyraz'), null);
+  assert.equal(sent.length, 5, 'powiedz do without content must not send');
+  const expected = eng.engine.translate('error.recipientNotFound', { recipient: 'nieznany-wyraz' }, 'pl');
+  assert.equal(printed[printed.length - 1], expected);
+});
+
+test('ppowiedz and double-quote adverb slot only at grammar positions before do and lossless plain without do', async () => {
+  const eng = await getEng();
+  const send = await getSend();
+  const { deps, sent, printed } = makeDeps(eng);
+  const hook = send.createAsAshHook(deps);
+
+  hook('as ppowiedz wesolo do karczmarza czesc z przyslowkiem');
+  hook('as ppowiedz do karczmarza bez przyslowka');
+  hook('as "wesolo do karczmarza przez cudzyslow');
+  hook('as ppowiedz wesolo proba bez do');
+  hook('as ppowiedz spokojnie radosnie do karczmarza zly przyslowek');
+
+  assert.equal(sent.length, 5);
+  assert.equal(decodeTail(eng, sent[0].command, 'ppowiedz wesolo do karczmarza ').dec.text, 'czesc z przyslowkiem');
+  assert.equal(decodeTail(eng, sent[1].command, 'ppowiedz do karczmarza ').dec.text, 'bez przyslowka');
+  assert.equal(decodeTail(eng, sent[2].command, '" wesolo do karczmarza ').dec.text, 'przez cudzyslow');
+  assert.equal(decodeTail(eng, sent[3].command, 'ppowiedz ').dec.text, 'wesolo proba bez do');
+  assert.equal(decodeTail(eng, sent[4].command, 'ppowiedz ').dec.text, 'spokojnie radosnie do karczmarza zly przyslowek');
+  assert.equal(printed.length, 0);
+});
+
+test('pkrzyknij takes first word as adverb and requires non-empty content', async () => {
+  const eng = await getEng();
+  const send = await getSend();
+  const { deps, sent, printed } = makeDeps(eng);
+  const hook = send.createAsAshHook(deps);
+  hook('as pkrzyknij wesolo proba jeden');
+  assert.equal(sent.length, 1);
+  assert.equal(decodeTail(eng, sent[0].command, 'pkrzyknij wesolo ').dec.text, 'proba jeden');
+
+  assert.equal(hook('as pkrzyknij wesolo'), null);
+  assert.equal(hook('as pkrzyknij'), null);
+  assert.equal(sent.length, 1);
+  assert.equal(printed.length, 2);
+});
+
+test('limits and passphrase checks refuse with exact catalog messages and never encode or get key on early refusal', async () => {
+  const eng = await getEng();
+  const send = await getSend();
+  const { deps, sent, printed, keyCalls } = makeDeps(eng);
+  const hook = send.createAsAshHook(deps);
+
+  hook(`as powiedz ${'a'.repeat(1241)}`);
+  assert.equal(sent.length, 1);
+
+  hook(`as powiedz ${'a'.repeat(1242)}`);
+  assert.equal(sent.length, 1, '1242 bytes must not be sent');
+  assert.equal(printed[0], eng.engine.translate('error.overLimit', { mode: 'jawny', max: 1241, actual: 1242 }, 'pl'));
+
+  hook(`ash powiedz ${'a'.repeat(1215)}`);
+  assert.equal(sent.length, 1, '1215 keyed bytes must not be sent');
+  assert.equal(printed[1], eng.engine.translate('error.overLimit', { mode: 'haslowy', max: 1214, actual: 1215 }, 'pl'));
+  assert.equal(keyCalls(), 0, 'getKey never called on OVER_LIMIT refusal');
+
+  const noPass = makeDeps(eng, { hasPassphrase: () => false });
+  const hook2 = send.createAsAshHook(noPass.deps);
+  assert.equal(hook2('ash szepnij karczmarzowi tajne'), null);
+  assert.equal(noPass.sent.length, 0);
+  assert.equal(noPass.printed[0], eng.engine.translate('error.keyedNeedsPassphrase', {}, 'pl'));
+  assert.equal(noPass.keyCalls(), 0);
+});
+
+test('keyed ash roundtrip decodes with matching key and uses configured dialect and unknown carrier message', async () => {
+  const eng = await getEng();
+  const send = await getSend();
+  const key = new Uint8Array(32).fill(42);
+  const { deps, sent, printed } = makeDeps(eng, { getDialectId: () => 3, key });
+  const hook = send.createAsAshHook(deps);
+
+  assert.equal(hook('ash szepnij karczmarzowi sekretna wiadomosc z polskimi ąęść'), null);
+  assert.equal(sent.length, 1);
+  assert.ok(sent[0].command.startsWith('szepnij karczmarzowi '));
+  const wire = sent[0].command.slice('szepnij karczmarzowi '.length);
+  const dec = eng.codec.decodePayload(wire, { key, defaultDialectId: 3 });
+  assert.ok(dec);
+  assert.equal(dec.text, 'sekretna wiadomosc z polskimi ąęść');
+  assert.equal(dec.dialectId, 3);
+
+  assert.equal(hook('as teleportuj cos tam'), null);
+  assert.equal(sent.length, 1);
+  assert.equal(printed[0], eng.engine.translate('error.unknownCarrier', { token: 'teleportuj', valid: eng.profile.carrierCommands.join(' ') }, 'pl'));
+});
+
+test('objects API throwing does not break plain speech or single-word szepnij', async () => {
+  const eng = await getEng();
+  const send = await getSend();
+  const { deps, sent } = makeDeps(eng, { objectsThrow: true });
+  const hook = send.createAsAshHook(deps);
+  assert.equal(hook('as powiedz nadal dziala'), null);
+  assert.equal(hook('as szepnij karczmarzowi i to dziala'), null);
+  assert.equal(sent.length, 2);
+  assert.equal(decodeTail(eng, sent[1].command, 'szepnij karczmarzowi ').dec.text, 'i to dziala');
+});
