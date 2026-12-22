@@ -19,6 +19,7 @@
     }
   ],
   "folders": [
+    "src",
     "vendor",
     "vendor/profile"
   ]

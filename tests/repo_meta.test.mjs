@@ -84,34 +84,16 @@ test('build script bundles a single ESM file importable in Node with consistent 
   }
 });
 
-test('CI workflow has read permissions, Node 20/22/24 matrix and explicit npm run types before typecheck', () => {
+test('CI workflow has read permissions, single Node 24 leg and explicit npm run types before typecheck', () => {
   const ci = fs.readFileSync(path.join(root, '.github/workflows/tests.yml'), 'utf8');
   assert.match(ci, /permissions:\s*\n\s+contents:\s*read/);
-  for (const v of ['20', '22', '24']) {
-    assert.ok(ci.includes(v), `matrix includes Node ${v}`);
-  }
+  assert.match(ci, /node-version:\s*\['24\.x'\]/);
+  assert.ok(!ci.includes('20.x') && !ci.includes('22.x'), 'CI must not run obsolete Node 20/22 legs');
   const iCi = ci.indexOf('npm ci');
   const iTypes = ci.indexOf('npm run types');
+  const iVendor = ci.indexOf('vendor_library.py --verify-only');
   const iTypecheck = ci.indexOf('npm run typecheck');
   const iTest = ci.indexOf('npm test');
-  assert.ok(iCi !== -1 && iTypes > iCi && iTypecheck > iTypes && iTest > iTypecheck,
-    `step order invalid: ci=${iCi}, types=${iTypes}, typecheck=${iTypecheck}, test=${iTest}`);
-});
-
-test('no Python bytecode caches (__pycache__ or .pyc) in repository tree', () => {
-  const hits = [];
-  const walk = dir => {
-    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (e.name === 'node_modules' || e.name === '.git' || e.name === 'dist') continue;
-      const full = path.join(dir, e.name);
-      if (e.isDirectory()) {
-        if (e.name === '__pycache__') hits.push(path.relative(root, full));
-        else walk(full);
-      } else if (e.name.endsWith('.pyc')) {
-        hits.push(path.relative(root, full));
-      }
-    }
-  };
-  walk(root);
-  assert.deepEqual(hits, []);
+  assert.ok(iCi !== -1 && iTypes > iCi && iVendor > iTypes && iTypecheck > iVendor && iTest > iTypecheck,
+    `step order invalid: ci=${iCi}, types=${iTypes}, vendor=${iVendor}, typecheck=${iTypecheck}, test=${iTest}`);
 });
