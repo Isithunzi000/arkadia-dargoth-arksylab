@@ -384,3 +384,8 @@ Wyniki testu na prawdziwym serwerze gry w kliencie Dargoth (Chromium): jedna pos
 - Zakres NIE pokryty tym testem: przełączenie postaci na tym samym kliencie z aktywną wtyczką, przeglądarki inne niż Chromium, dwie równoczesne instancje wtyczki.
 
 **Poprawka 1.0.2 (szczegóły RED→GREEN w `PLAN.md` etap E13):** w `src/send.ts` funkcja `pickTarget` zwraca teraz `'no-content'`, gdy cel jest znany (z puli, słowa kluczowego, skrótu `@` lub `ob_<num>`), lecz po nim nie ma treści. Wspólny `refusePick` zamienia go na `NO_CONTENT_MSG` (`Brak treści wiadomości — nic nie wysłano.`) we wszystkich gałęziach z celem. Pojedyncze słowo spoza puli bez treści zachowuje dotychczasowe `error.recipientNotFound`. Biblioteka `arksylab-js` pozostaje zamrożona na `1.1.2`.
+
+#### 7.14.1 Wydanie 1.0.2 — potwierdzenie publikacji (2026-12-22)
+
+- Commit kodu i testów: `7f54ca1c135d1b9f6171d89fbdd260507852b3df` (CI run `51127207597` `success`, 127/127 lokalnie na Node 24 na tym SHA); tag adnotowany `v1.0.2` obiekt `cab715df0e3bbbe0de5fdd6237d5c50c65f7bb6c` → `7f54ca1c135d1b9f6171d89fbdd260507852b3df`.
+- Release `ArkSylab v1.0.2` id `493276100` (publiczny): `arksylab-dargoth-1.0.2.js` (107538 B, SHA-256 `a59363bd359bdb6137825f26a4d30ab68fd320ce83bac87b6c6c9822c799f452`) i `arksylab-dargoth-1.0.2.zip` (67396 B, SHA-256 `34b57e976f93fd4e08efe2b81f84b3e591585996e1a2d0b349b6b64f8b93801d`). Oba pobrane publicznie identyczne bajtowo z czystego buildu tagu; `arksylab-js` nadal `1.1.2` bez zmian.

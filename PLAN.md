@@ -482,3 +482,13 @@ Pełny zapis bez danych osobowych i nicków w `KONTEKST.md` pkt 7.14. W skrócie
 - wysyłka z wtyczki `as`/`ash` do postaci bez wtyczki: **15/15** dokładnych ciągów sylab i prefiksów serwera na stronie odbiorcy oraz **4/4** lokalnych odmów z 0 pakietów do gry;
 - bezpieczeństwo wyświetlania: treść z `<b>`/`<i>` wstawiona jako czysty tekst (0 utworzonych elementów HTML w DOM), właściwy kolor segmentu;
 - automatyczne zakończenie testu na osobnej wypowiedzi gracza (po autokorekcie dokładnie `Koniec.`), które nie reaguje na to słowo w środku zdania; czysty `zakoncz`, `isSocketOpen() === false`, lokalne `haslo reset` bez wycieku do telnetu, opcje `screen_width: 0` i `autocorrect: 1` niezmienione.
+
+### Weryfikacja wydania 1.0.2 — stan końcowy (2026-12-22)
+
+- Commit kodu i testów 1.0.2: `7f54ca1c135d1b9f6171d89fbdd260507852b3df` — CI `Tests` run `51127207597` (`completed`/`success`), lokalnie 127/127 na Node `v24.24.0` na dokładnym checkout tego commita.
+- Tag adnotowany `v1.0.2`: obiekt tagu `cab715df0e3bbbe0de5fdd6237d5c50c65f7bb6c` → commit `7f54ca1c135d1b9f6171d89fbdd260507852b3df`.
+- GitHub Release **`ArkSylab v1.0.2`** (id `493276100`, opublikowany, `draft: false`, `prerelease: false`): https://github.com/Isithunzi000/arkadia-dargoth-arksylab/releases/tag/v1.0.2
+- Załączniki zbudowane z czystego klona tagu `v1.0.2` (dwukrotnie — zgodność bajtowa buildów), pobrane publicznie bez autoryzacji i porównane bajt w bajt z lokalnym buildem oraz z polem `digest` GitHuba:
+  - `arksylab-dargoth-1.0.2.js` — **107538 B**, SHA-256 `a59363bd359bdb6137825f26a4d30ab68fd320ce83bac87b6c6c9822c799f452`,
+  - `arksylab-dargoth-1.0.2.zip` — **67396 B**, SHA-256 `34b57e976f93fd4e08efe2b81f84b3e591585996e1a2d0b349b6b64f8b93801d`.
+- Biblioteka `arksylab-js` nie była modyfikowana (tag `v1.1.2` nadal na commit `a555a07da85e37c78e2a44d47da03f8906f19baa`); marketplace i npm nie były używane.
