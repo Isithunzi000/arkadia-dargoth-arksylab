@@ -347,3 +347,13 @@ Pomiary wykonano na wdrożonym kliencie Dargoth (`https://delwing.github.io/arka
 - Nie chowamy linii `Slucham?` ani żadnych obcych linii — przechodzą na ekran i przerywają bieżące gaggowanie (ochrona ręcznego `odmien`). Chowamy tylko nagłówek, 6 oczekiwanych przypadków po kolei, linię `Rozpoznawane nazwy:` oraz linie `/^Odmien/` w fazie aktywnego zapytania. Po 6 przypadkach cache jest już zapisany i nie jest ponawiany dla samych słów kluczowych.
 - Prefetch w `index.ts` filtruje obiekt własny po `object_num` z `api.gmcp.get()`.
 - Instalacja zalecana z GitHub Release to ZIP w `Wtyczki`; URL ESM tylko z serwera z CORS i poprawnym MIME JS. Nie wprowadzamy poprawek do `pickTarget`/`error.recipientNotFound` (komunikaty biblioteki i istniejące testy).
+
+
+#### 7.13.1 Stan końcowy wydania 1.0.1 (zweryfikowane przez API i pobranie publiczne)
+
+- Commit wydania (tag `v1.0.1`): `44cd61e2bb57c5db99eddc366776ada3a0e9fa18`; obiekt tagu adnotowanego: `8591134b371acb5b87916d3b3082981545bb27e4`; CI `Tests` na tym commicie `success`.
+- Release: `https://github.com/Isithunzi000/arkadia-dargoth-arksylab/releases/tag/v1.0.1` (opublikowany, `draft: false`, `prerelease: false`).
+- `arksylab-dargoth-1.0.1.js`: 107632 B, SHA-256 `800c8f10b349ca0b03d1c7bc8247d08be700ac3f65f1c8351c87c4f6899e5f3a`.
+- `arksylab-dargoth-1.0.1.zip`: 67186 B, SHA-256 `7512ab1a42435afa3cf6f0b47b53ee711d58c6f5dbc53f9198feea63c0346bf9`.
+- Instalacja rekomendowana: ZIP w `Wtyczki` z menu `⋯`. Bezpośredni URL załącznika `.js` z GitHub Release pozostaje nieużywalny jako adres ESM (CORS + MIME) — udokumentowane w README. Biblioteka `arksylab-js` pozostaje zamrożona na `1.1.2` (commit `a555a07da85e37c78e2a44d47da03f8906f19baa`).
+- Ponowne testy na żywo wydania 1.0.1 (URL ESM z poprawnym serwerem oraz pojedynczy wpis z importu ZIP) potwierdziły poprawność poprawek learnera: pominięcie własnej postaci, małe litery zapytań (także po `przedstaw sie`), odstęp 1100 ms, 0 `Slucham?`/błędów/przecieków w tle oraz wybór pełnych wielowyrazowych fraz Celownika i Dopełniacza z puli. Sesja zakończona `zakoncz` (`isSocketOpen() === false`), opcje gry niezmienione (`screen_width: 0`, `autocorrect: 1`).

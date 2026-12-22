@@ -419,3 +419,31 @@ Wykryte usterki podlegające naprawie w E12:
 - Wersja `1.0.1` podniesiona w `plugin.json` (oba pola), `package.json`, `package-lock.json`, `index.ts` (`PLUGIN_VERSION`), asercje wersji w testach i README.
 - Wynik GREEN lokalnie (Node v24.24.0): `npm test` **124/124 pass, 0 fail**, `npm run typecheck` (`tsc --noEmit`) 0 błędów, `python3 scripts/vendor_library.py --verify-only` `{"verified": 12}`.
 - Deterministyczna budowa release w dwóch czystych katalogach (`ARKSYLAB_DIST_DIR`): `.js` i `.zip` identyczne bajt w bajt, ZIP 28 posortowanych płaskich wpisów. Skan higieny `node scripts/check_hygiene.mjs .` — 0 naruszeń; komunikat commita zatwierdzony przez `scripts/lint_commit_msg.mjs`.
+
+
+### Wydanie i ponowne testy na żywo 1.0.1 — stan końcowy
+
+- [x] Commit z poprawkami i testami: `44cd61e2bb57c5db99eddc366776ada3a0e9fa18` na `main` (wypchnięty przez Git Data API z kontrolą oczekiwanego rodzica `b5b43e51…`, bez force-pusha). CI `Tests` (`unit (24.x)`, run `51118802227`) — **`success`** dla tego commita.
+- [x] Budowa artefaktów z czystej kopii commita `44cd61e2…` (checkout po SHA, `npm ci`, `npm run types`, `vendor:check` `12` plików). Zgodność z wcześniejszą budową lokalną potwierdzona identycznymi SHA-256.
+- [x] Tag adnotowany `v1.0.1`: obiekt tagu `8591134b371acb5b87916d3b3082981545bb27e4` → commit `44cd61e2bb57c5db99eddc366776ada3a0e9fa18`.
+- [x] GitHub Release **`ArkSylab v1.0.1`** (id `493223793`, opublikowany, nie szkic, nie prerelease): `https://github.com/Isithunzi000/arkadia-dargoth-arksylab/releases/tag/v1.0.1`.
+- [x] Załączniki pobrane publicznie bez tokenu — bajt w bajt zgodne z budową z tagu, `size` i `digest` z API GitHuba zgodne:
+  - `arksylab-dargoth-1.0.1.js` — **107632 B**, SHA-256 `800c8f10b349ca0b03d1c7bc8247d08be700ac3f65f1c8351c87c4f6899e5f3a`,
+  - `arksylab-dargoth-1.0.1.zip` — **67186 B**, SHA-256 `7512ab1a42435afa3cf6f0b47b53ee711d58c6f5dbc53f9198feea63c0346bf9`.
+
+#### Ponowne testy na żywo wydania 1.0.1 (2026-12-22, wdrożony klient Dargoth, Chromium Playwright, prawdziwy serwer)
+
+Sesja na czystym profilu przeglądarki, bez kierowania wypowiedzi do innych graczy (cele wyłącznie do NPC lub w powietrze), zakończona `zakoncz` z potwierdzeniem `isSocketOpen() === false`, opcje serwera sprawdzone przez GMCP `char.options` na koniec (`screen_width: 0`, `autocorrect: 1`).
+
+1. **URL ESM pliku `.js` z release 1.0.1** (serwowany z poprawnym MIME i CORS, zgodność SHA-256 z publicznym pobraniem release):
+   - Wejście `d` do tawerny uruchomiło naturalny prefetch w tle: wysłano **dokładnie 2 zapytania `odmien`** (tylko opisy obiektów NPC, **własna postać pominięta**), w odstępie **1100 ms** między wysyłkami na łączu. Widoczne linie tabel `odmien`: **0**, `Slucham?`: **0**, komunikaty `Odmien`: **0**.
+   - Przypadek, który na 1.0.0 dawał błędy celu, teraz przeszedł w całości:
+     - `as szepnij brodatemu bystrookiemu mezczyznie <treść>` wysłało do serwera `szepnij brodatemu bystrookiemu mezczyznie <sylaby>` (pełny wielowyrazowy Celownik) i zdekodowało na echu `Szepczesz do …: w ArkSylab: …` z dokładną treścią;
+     - `as powiedz do brodatego bystrookiego mezczyzny <treść>` wysłało `powiedz do brodatego bystrookiego mezczyzny <sylaby>` (pełny wielowyrazowy Dopełniacz) i zdekodowało `Mowisz do …: w ArkSylab: …`, a reakcja NPC pozostała nietknięta;
+     - pojedyncze słowa kluczowe w Celowniku i Dopełniaczu również przeszły z poprawnym dekodowaniem.
+   - Po `przedstaw sie` `desc` NPC zmienił się na imię z wielką literą i tło automatycznie wysłało **`odmien` małymi literami** tej frazy: błędy `Odmien` **0**, `Slucham?` **0**, przecieki linii tabel **0**. Wypowiedzi z celownikiem i dopełniaczem imienia zdekodowały się poprawnie (po przekroczeniu krótkiego okna odczytu 1600 ms przy opóźnieniu odpowiedzi — potwierdzone ponownym odczytem 2200 ms i pełnym logiem).
+2. **Import ZIP 1.0.1 przez prawdziwy worker w UI `Wtyczki`** i praca wersji z IndexedDB jako jedyny egzemplarz:
+   - Import zakończył się komunikatem `Zaimportowano: ArkSylab`, wpis w IndexedDB ma `metadata.version = 1.0.1` (skompilowany kod zawiera wersję `1.0.1` i stałą odstępu `1100`).
+   - Po wyłączeniu wpisu z URL i przeładowaniu strony wtyczka z ZIP działała jako **jedyna kopia**: dokładnie **2 hooki** z ID jej wpisu `editor_…` i **2 triggery** tagu `arksylab`. Poprawne przypadki imienia w wysyłce zdekodowane.
+   - Pula dla bieżącego wielowyrazowego opisu z przymiotnikami wybrała z pamięci pełne frazy (na łączu poszły cele `szepnij <pełny Celownik frazy>` oraz `powiedz do <pełny Dopełniacz frazy>` — zweryfikowany początek komendy w ramkach WS; dekodowanie tego samego kodu potwierdzone na instancji URL).
+   - Uwaga interpretacyjna: po `przedstaw sie` pula celów indeksuje bieżące `desc` obiektów (`ObjectManager` ma już imię zamiast dawnego opisu), więc sformułowanie starego opisu przymiotnikowego po poznaniu imienia nie musi trafiać w pulę fraz — jest to zgodne z projektem `buildPhrasePool` (nie błąd 1.0.1).
