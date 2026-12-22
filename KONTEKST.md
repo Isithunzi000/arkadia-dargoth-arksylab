@@ -429,3 +429,10 @@ Wyniki testu na prawdziwym serwerze gry w kliencie Dargoth (Chromium): jedna pos
 
 - Gotowe na GitHubie i w wydawcy: tag i release `v1.0.4` (3 publiczne assety, w tym `arksylab_1_0_4.zip` dla katalogu; SHA-256 w `PLAN.md`), Pages `index.json` + `arksylab.js`, slug `arksylab` skonfigurowany w `arkadia-package-publish` na `main` (`ed1fb5f09e2a1afc8858792bbb11010b6719c84c`, 113/113 testów lokalnie z archiwum). Suchy przebieg lokalny na żywych danych przeszedł (`guard OK`, plan `publish` z powodu braku wpisu).
 - **W katalogu nadal BRAK wpisu `arksylab` (HTTP 404)** — żadna publikacja nie została wykonana i nie wolno jej wykonać bez osobnego jawnego rozkazu właściciela. Jedyna operacja publikująca to później ręczny dispatch `Publish plugins` z `plugin=arksylab`, `publish=true`, `verify=true`. Tagów w katalogu `publish.py` nie wysyła.
+
+
+#### 7.18.2 Testy na żywo wersji 1.0.4 poza testem dwuosobowym (2026-12-22)
+
+- Wersja `1.0.4` przeszła na żywym połączeniu klienta przeglądarkowego pełny zestaw pozostałych testów pozasieciowych: **31/31 PASS**. Szczegóły i zakres asercji zapisane w `PLAN.md` (sekcja o tej samej dacie).
+- Potwierdzone na drucie: cele `@skrót` i `ob_<num>` wychodzą jako `szepnij ob_<num>` (wyłącznie obiekty niegraczowskie), ręczne dialekty `krasnolud` (id 3) i `elf` (id 1) oraz powrót do `auto` (id 2) zmieniają `dialectId` na drucie; własne kolory i prefiksy z przysłówkami działają w triggerze odbiorczym, a przy złym lub pustym haśle linia hasłowa zostaje nietknięta; zewnętrzna zmiana `screen_width` na 40 nie jest cofana, a `szerokosc reset` i `szerokosc auto` działają zgodnie z komunikatami biblioteki.
+- Ważne dla kolejnych sesji na żywo: komenda `zakoncz` przenosi postać do innej lokacji (korytarza wylogowania). W testach jednosesyjnych `zakoncz` wysyłamy wyłącznie raz, na samym końcu po spełnieniu wszystkich asercji; przy błędzie połączenie zamyka się bez `zakoncz`.
