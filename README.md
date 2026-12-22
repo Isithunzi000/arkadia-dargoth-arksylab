@@ -9,32 +9,22 @@ Osoby bez wtyczki widzą w grze same sylaby przy obu trybach. Ustawienia są zap
 
 ## Instalacja
 
-Pliki są w [wydaniach na GitHubie](https://github.com/Isithunzi000/arkadia-dargoth-arksylab/releases/latest). Zacznij od otwarcia okna **Wtyczki** w kliencie.
-
 ### Z paczki ZIP
 
-1. Pobierz `arksylab-dargoth-1.0.3.zip` z załączników wydania.
-2. Kliknij **Dodaj plugin** → **Importuj ZIP** i wskaż pobrany plik.
-3. Wtyczka uruchamia się po imporcie.
-
-### Z pliku .js (wklejony kod lub import)
-
-1. Pobierz `arksylab-dargoth-1.0.3.js` z załączników wydania.
-2. Wklej zawartość pliku w **Wtyczki** → **Dodaj plugin** albo zaimportuj plik w edytorze pluginów i zapisz nowy wpis.
-3. Wpisz `/reload-plugins` lub zrestartuj klienta.
+1. Pobierz [arksylab-dargoth-1.0.3.zip](https://github.com/Isithunzi000/arkadia-dargoth-arksylab/releases/latest/download/arksylab-dargoth-1.0.3.zip).
+2. W kliencie: menu `⋯` → **Wtyczki** → **Dodaj plugin** → **Importuj ZIP** → wskaż pobrany plik.
+3. Zrestartuj klienta.
 
 ### Z adresu URL
 
-1. Udostępnij plik `.js` na serwerze, z którego przeglądarka może go uruchomić jako skrypt (nie samo pobranie pliku).
-2. Wybierz **Wtyczki** → **Dodaj plugin** → **Z adresu URL** i wpisz adres pliku (możesz też otworzyć klienta z parametrem `?add-script=<adres>`).
-
-Bezpośredni link do `.js` z załączników GitHub Releases nie działa w polu adresu URL, bo GitHub podaje go do pobrania.
+1. W kliencie: menu `⋯` → **Wtyczki** → **Dodaj plugin** → **Z adresu URL** → wklej `https://isithunzi000.github.io/arkadia-dargoth-arksylab/arksylab.js`.
+2. Zrestartuj klienta.
 
 ### Aktualizacja
 
-- Z ZIP lub pliku `.js`: aktualizacja ręczna. Ponowny import ZIP tworzy nowy wpis zamiast nadpisać stary — przed importem nowej wersji usuń lub wyłącz poprzedni wpis ArkSylaba w oknie **Wtyczki**.
-- Z adresu URL: klient pobiera kod z adresu przy uruchomieniu.
-- Używaj tylko jednej kopii wtyczki naraz — dwie kopie odpowiadają dwa razy i jednocześnie pytają grę o odmiany.
+- Z adresu URL — klient pobiera kod z tego adresu przy uruchomieniu.
+- Z paczki ZIP — ręcznie: usuń stary wpis ArkSylaba w **Wtyczki** (ponowny import tworzy nowy wpis zamiast nadpisać stary) i zaimportuj nową paczkę.
+- Używaj tylko jednej kopii ArkSylaba naraz — dwie kopie odpowiadają dwa razy i jednocześnie pytają grę o odmiany.
 
 ## Wysyłka i odbiór
 

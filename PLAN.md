@@ -548,3 +548,12 @@ Pełny zapis bez danych osobowych i nicków w `KONTEKST.md` pkt 7.14. W skrócie
   4. `README documents installation methods neutrally without catalog claims`.
   (Przy pierwszym szkicu nowego README strażnik objętości złapał też zbyt rozwlekłą wersję 10074 znaków — skrócono do ok. 7,6 tys. znaków i ponowiono pełny zestaw.)
 - **GREEN:** `npm test` **129 testów, 129 pass, 0 fail**, `npm run typecheck` 0 błędów, `npm run build` sukces, `vendor_library.py --verify-only` `{"verified": 12}` (higiena repozytorium w `npm test` bez naruszeń).
+
+
+## Etap E16 — publikacja arksylab.js na GitHub Pages i krótka instalacja w README (2026-12-22, wersja kodu 1.0.3)
+
+- Cel właściciela: w `Instalacja` po prostu link do najnowszego ZIP i krótki opis jak w ArkBieg/ArkSzept, oraz prawdziwy URL do `.js` i krótki opis jak w ArkSzept. Bez rekomendacji i bez opisów problemów technicznych.
+- ArkSzept realizuje URL przez GitHub Pages (`.github/workflows/pages.yml` z `build_type: workflow` i `deploy-pages`). ArkSylab nie miał włączonych Pages (API zwracało 404) — włączono Pages (`build_type: workflow`) i dodano własny `.github/workflows/pages.yml`: Node 24, `npm ci`, `npm run types`, `vendor_library.py --verify-only`, `typecheck`, `npm test`, `build:release`, skopiowanie pliku `.js` do `pages-dist/arksylab.js`, upload i deploy.
+- Wersja pluginu pozostaje `1.0.3` (kod bez zmian, nowy plik URL publikuje ten sam skompilowany moduł); publikacja strony z URL do weryfikacji bajtowej i nagłówków następuje w CI na commicie zmiany, przed końcowym raportem.
+- **RED lokalny (Node `v24.24.0`)** na kodzie przed zmianą: **130 testów, 128 pass, 2 fail** — `README install gives direct latest zip link and real Pages js url, briefly` i `GitHub Pages workflow publishes root arksylab.js with Node 24 and workflow deployment`.
+- **GREEN lokalny (Node `v24.24.0`):** `npm test` **130 testów, 130 pass, 0 fail**, `typecheck`, `build` i weryfikacja pinu biblioteki zielone.

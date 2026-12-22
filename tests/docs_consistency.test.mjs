@@ -34,13 +34,17 @@ test('README documents current version, all bilingual subcommand names and every
   }
 });
 
-test('README install links point to current version zip and js, not stale filenames', () => {
+test('README install gives direct latest zip link and real Pages js url, briefly', () => {
   const readme = readReadme();
   const manifest = JSON.parse(fs.readFileSync(path.join(root, 'plugin.json'), 'utf8'));
-  assert.ok(readme.includes(`arksylab-dargoth-${manifest.version}.zip`), 'README links current zip asset');
-  assert.ok(readme.includes(`arksylab-dargoth-${manifest.version}.js`), 'README links current js asset');
-  assert.ok(!/arksylab-dargoth-\d+\.\d+\.\d+\.(zip|js)/.test(readme.replace(new RegExp(`arksylab-dargoth-${manifest.version.replace(/\./g, '\\.')}\\.(zip|js)`, 'g'), '')),
-    'README has no asset filename from another version');
+  const zipUrl = `https://github.com/Isithunzi000/arkadia-dargoth-arksylab/releases/latest/download/arksylab-dargoth-${manifest.version}.zip`;
+  const jsUrl = 'https://isithunzi000.github.io/arkadia-dargoth-arksylab/arksylab.js';
+  assert.ok(readme.includes(zipUrl), 'README links latest zip directly');
+  assert.ok(readme.includes(jsUrl), 'README gives real hosted js URL');
+  const iInst = readme.indexOf('## Instalacja');
+  const iNext = readme.indexOf('\n## ', iInst + 3);
+  const section = readme.slice(iInst, iNext === -1 ? readme.length : iNext);
+  assert.ok(section.length < 1500, `Install section must be short like ArkSzept (<1500 chars), got ${section.length}`);
 });
 
 test('README has concise player-facing structure ending with License section', () => {

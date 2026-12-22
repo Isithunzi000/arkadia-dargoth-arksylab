@@ -406,5 +406,12 @@ Wyniki testu na prawdziwym serwerze gry w kliencie Dargoth (Chromium): jedna pos
 #### 7.16 Zasada dla README gracza po przepisaniu na styl ArkBieg/ArkSzept/dargoth-plugins (2026-12-22)
 
 - README gracza trzymamy w prostym układzie: krótki opis → `Instalacja` (neutralne metody obok siebie: ZIP, plik `.js`, URL; aktualizacja) → `Wysyłka i odbiór` → `Komendy` → `Ostrzeżenia` → `Licencja` **jako ostatnia sekcja**. Bez rekomendacji typu „zalecany, bo przetestowany”, bez opisów testów na żywo i bez terminów implementacji. Pilnuje tego `tests/docs_consistency.test.mjs` (także limit `<8000` znaków).
-- ArkSylab nie ma GitHub Pages (nie podawać w README nieistniejącego adresu `github.io` — taki adres ma tylko ArkSzept, który ma własny `pages.yml`). Bezpośredni adres załącznika `.js` z GitHub Releases nie działa w polu adresu URL (prosty opis w README bez terminów CORS/MIME). ArkSylab nie jest w katalogu — README nie opisuje instalacji z katalogu.
+- ArkSylab ma od 2026-12-22 włączone GitHub Pages (`build_type: workflow`, `.github/workflows/pages.yml` publikuje pojedynczy plik `arksylab.js` pod `https://isithunzi000.github.io/arkadia-dargoth-arksylab/arksylab.js` — mechanizm wzoru z ArkSzepta). Bezpośredni adres załącznika `.js` z GitHub Releases nadal nie działa w polu adresu URL. ArkSylab nie jest w katalogu — README nie opisuje instalacji z katalogu.
 - Kod i wersja pluginu pozostały `1.0.3` (commit wydania `249b9a95…`, tag `v1.0.3` bez ruszania). Zmiana dotyczy tylko dokumentacji na `main`.
+
+
+#### 7.17 GitHub Pages dla adresu URL i skrócona sekcja instalacji (2026-12-22, wersja kodu nadal 1.0.3)
+
+- Na rozkaz właściciela sekcja `## Instalacja` w README ma tylko dwie krótkie metody z krokami jak w ArkSzepta (ZIP i URL) oraz krótką `### Aktualizacja` (~855 znaków), bez wywodów o typach plików i bez wariantu wklejania kodu. ZIP prowadzi do `releases/latest/download/arksylab-dargoth-<wersja>.zip`, URL do `https://isithunzi000.github.io/arkadia-dargoth-arksylab/arksylab.js`.
+- Dodano `.github/workflows/pages.yml` (Node 24, pełne bramki jakości przed publikacją, `upload-pages-artifact@v3` i `deploy-pages@v4`, `build_type: workflow` w Pages) — ten sam mechanizm publikacji co w ArkSzepta.
+- Literówka w komunikacie wcześniejszego commita dokumentacji (`uprosz` zamiast `uprosc`) poprawiona nowym commitem zaczynającym się od `uprosc` (historia bez force-push).

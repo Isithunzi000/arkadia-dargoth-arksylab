@@ -95,3 +95,14 @@ test('CI workflow has read permissions, single Node 24 leg and explicit npm run 
   assert.ok(iCi !== -1 && iTypes > iCi && iVendor > iTypes && iTypecheck > iVendor && iTest > iTypecheck,
     `step order invalid: ci=${iCi}, types=${iTypes}, vendor=${iVendor}, typecheck=${iTypecheck}, test=${iTest}`);
 });
+
+test('GitHub Pages workflow publishes root arksylab.js with Node 24 and workflow deployment', () => {
+  const yml = fs.readFileSync(path.join(root, '.github/workflows/pages.yml'), 'utf8');
+  assert.match(yml, /node-version:\s*['"]?24/);
+  assert.ok(!yml.includes('20') || !/node-version:.*20/.test(yml), 'no obsolete Node 20 in Pages workflow');
+  assert.ok(!/node-version:.*22/.test(yml), 'no obsolete Node 22 in Pages workflow');
+  assert.ok(yml.includes('pages: write') && yml.includes('id-token: write'), 'Pages OIDC permissions present');
+  assert.ok(yml.includes('actions/upload-pages-artifact@v3') && yml.includes('actions/deploy-pages@v4'), 'Pages artifact and deploy actions');
+  assert.ok(yml.includes('pages-dist/arksylab.js'), 'builds root-level arksylab.js for Pages');
+  assert.ok(!yml.includes('arkadia-package-publish'), 'Pages workflow never touches marketplace');
+});
