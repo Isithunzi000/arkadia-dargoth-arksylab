@@ -1,0 +1,309 @@
+# ArkSylab dla Dargoth — kontekst, ustalenia i zweryfikowana wiedza
+
+Dokument trwały projektu `Isithunzi000/arkadia-dargoth-arksylab` (publiczny, licencja pluginu `AGPL-3.0`, gałąź `main`).
+Aktualizowany w commitach etapów. Zastępuje wiedzę trzymaną wyłącznie w czacie — po kompaktowaniu kontekstu pracę wznawia się wyłącznie z `KONTEKST.md` i `PLAN.md` na `main`.
+
+## 1. Cel i zakres
+
+Etap 2: cienki adapter/plugin ES Module dla klienta Dargoth nad gotową, zamrożoną biblioteką `arksylab-js`.
+Biblioteka nie jest modyfikowana. Cała logika szyfrowania, tabel sylab, ramek, limitów, komend, pomocy i reducera szerokości pochodzi z `vendor/` (dokładna kopia plików z tagu biblioteki).
+
+## 2. Pin biblioteki (ZAMROŻONA)
+
+- Repozytorium biblioteki: `Isithunzi000/arksylab-js` (nie wolno tam już niczego zmieniać: kod, dokumentacja, wersja, tagi, npm).
+- Wersja: `1.1.2`, tag `v1.1.2`.
+- Commit tagu: `a555a07da85e37c78e2a44d47da03f8906f19baa`.
+- Obiekt adnotowanego tagu: `619bdc45bcfcf4da41f1acc30d8a435989c2af55`.
+- Adres archiwum tagu: `https://codeload.github.com/Isithunzi000/arksylab-js/tar.gz/refs/tags/v1.1.2`.
+- SHA-256 pobranego pliku `tar.gz` tagu: `b245f70b37094dbc1efdf261b51f9f7f3c48cdcbbfc00411aeda5330db0528ef`.
+- npm `arksylab-js@1.1.2` (opublikowane jako `latest`): integrity `sha512-ztMag1ISvG0BWKWi6zTg3bBQafKb12zIKKv/SrFZyPl4J01aCwvbS5O/lz9YOI+fvw4Uj/v+so1WI+qYXBKvbw==`; 12 plików `src/*.js` identycznych bajtowo z tagiem.
+- Vendor obejmuje **12 plików `.js`**, zachowując układ katalogów: `vendor/*.js` oraz `vendor/profile/arkadia.js` i `vendor/profile/generic.js` (obie eksportowane przez `vendor/index.js`).
+- Wersja pluginu jest niezależna od biblioteki: **`1.0.0`** (zgodnie `plugin.json` pole `version` i `metadata.version` oraz wartość `version` zwracana z `init()`). `stableId = 'arksylab'`, `entryPoint = "index.ts"`.
+- Licencje w `plugin.json` (`licenses`): plugin `AGPL-3.0` + dołączona biblioteka `arksylab-js` `MIT` (Isithunzi000), plus `THIRD-PARTY-NOTICES.md` z treścią licencji MIT.
+- Publikacja pluginu na npm: **nie** (bez osobnego polecenia). Dystrybucja: GitHub tag + GitHub Release (załączniki `.js` ESM do ładowania z adresu URL oraz `.zip` źródeł płaskich do importu w edytorze klienta).
+
+## 3. Wiążące reguły właściciela
+
+1. **GitHub tag i GitHub Release są wymagane.** Seal wersji i jej GitHub Release (tag `v1.0.0` + opublikowany Release z załącznikami) to jedna jednostka pracy w kroku wydania — nie odkłada się tego na osobne polecenie.
+2. **Marketplace zakazany bez osobnego jawnego polecenia.** Nie wolno publikować do katalogu Dargoth/Vercel ani uruchamiać żadnych wywołań (także tylko do odczytu / sondujących) do `arkadia-package-publish` lub API katalogu. GitHub (commity, tagi, Releases) jest dozwolony i wymagany.
+3. **Dowód red→green lokalny.** Najpierw nowy test uruchomiony na starym kodzie lokalnie (nigdy przez CI jako miejsce dowodu). Zapisujemy w rejestrze postępu polecenie, kod wyjścia, liczbę i nazwy padniętych testów na Node 20 i Node 24. Potem implementacja i test w **jednym atomowym commicie**. Przed commitem pełny zestaw przechodzi lokalnie (`npm test`, `tsc --noEmit`, build i smoke, vendor check) na Node 20 i Node 24. CI na GitHub ma służyć tylko do potwierdzenia — każdy commit na `main` ma mieć zielone CI zanim zacznie się kolejny etap. Bez force-push. Nigdy nie zostawiać czerwonych commitów na `main`.
+4. **GitHub wyłącznie przez REST API + PAT** z pliku projektu (linia 3 `/mnt/agents/upload/Arkadia Github API.txt`). Nigdy wtyczka MCP GitHub. PAT nigdy nie jest drukowany ani zapisywany do plików w `work`/`output` lub repo. Tokeny nie wkleja się do treści repo.
+5. **Zero wulgaryzmów i zero danych wrażliwych w repozytoriach GitHub** (kod, testy, dokumentacja, komunikaty commitów, opisy release). Nazwy postaci i graczy z logów, nazwisko własne NPC z logów oraz hasło postaci są zakazane w repo — także w tekście testu higieny. Test higieny przechowuje wyłącznie skróty SHA-256 zakazanych fraz i porównuje z nimi skróty wyrazów z plików. Przykłady w testach i dokumentacji są syntetyczne (`Alabaster`, `X`, `<cel>`, `karczmarz` — bez przepisywania zrzutów z logów). Repozytorium `arkadia-old-sources` jest prywatne — jego treści nigdy nie mogą wyciec do publicznego repo.
+6. **Komunikacja z właścicielem:** po polsku, konkretnie, zwięźle, bez wulgaryzmów i bez własnego żargonu falowego w tekstach publicznych. Pytania wyłącznie zwykłym tekstem — nigdy menu przyciskowe (`ask_user` nieużywane). Nie moralizować o kluczach. Odrzuconych propozycji nie wrzucać ponownie do raportów. Czas podawać polski (CET/CEST).
+7. **Jedna postać = jedna sesja gry.** W testach na żywo po zmianie opcji przywracać wartości wyjściowe i kończyć sesję komendą `zakoncz`. Dane logowania do gry przekazywać wyłącznie przez zmienne środowiskowe do procesu testowego, nigdy w treści skryptu ani w plikach. Nie dotykać innych postaci właściciela.
+8. **Zapis wiedzy w repo.** `KONTEKST.md` i `PLAN.md` (wraz z rejestrem postępu) aktualizowane na bieżąco w commitach.
+
+## 4. Środowisko i narzędzia (zweryfikowane)
+
+- Sandbox: Linux, Python 3.12 (w tym Playwright Python), Node lokalny `v20.20.2`, npm `11.19.0`.
+- Node 24: `npm exec --yes --package=node@24 -- node ...` → wersja `v24.24.0`. Node 24 `node --test` sam odkrywa pliki `.ts` — w `package.json` zawsze jawnie `"test": "node --test tests/*.test.mjs"`, a pomocnicze pliki testowe w `tests/helpers/` poza globem.
+- npm 11 domyślnie blokuje skrypty `postinstall` (`allowScripts`): typy pluginu pobieramy jawnie przez `npm run types` (`arkadia-plugin types` z pakietu wrappera). Po `npm ci` w CI zawsze krok `npm run types`.
+- Wersje devDependencies (przypięte przez `package-lock.json`, instalowane z `--save-exact`):
+  - `esbuild` `0.28.2`
+  - `typescript` `7.1.2` (`tsc` natywne v7 — uważać na wyprowadzanie typów z `.js`, patrz sekcja 8)
+  - `"@arkadia/plugin-types": "npm:@dargoth-client/plugin-types@1.0.1"` (alias wrappera)
+- Chromium do Playwright: `/usr/bin/chromium` (Firefox nieobecny w cache — test w Chromium wystarcza na wymaganie „w Chromium albo Firefox”).
+- Lokalny serwer HTTP dla testów wtyczki w przeglądarce (strona na `https://delwing.github.io`):
+  - wymagane nagłówki `Access-Control-Allow-Origin: *`, `Access-Control-Allow-Private-Network: true`, `Content-Type: text/javascript; charset=utf-8` i obsługa `OPTIONS` (preflight z `Access-Control-Allow-Private-Network: true`);
+  - Chromium uruchamiać z argumentami `--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests` (bez tego Chrome blokuje dostęp publicznej strony do loopback z komunikatem o `loopback address space`);
+  - w `add_init_script` ustawiać `localStorage.setItem('proxyMode', 'direct')` (zwykły napis `direct`, NIE `JSON.stringify`), żeby połączenie do gry szło w trybie `direct` bez zewnętrznego proxy sesji;
+  - kreator pierwszego uruchomienia (`#first-run-modal`) przesłania formularz — zamknąć przyciskiem `Pomiń kreator`.
+
+## 5. Zweryfikowane fakty o kliencie Dargoth (źródło + test przeglądarkowy)
+
+Repozytorium referencyjne: `Delwing/arkadia-web-client-extension`, master `adbdca38b73bbd80776370eb33283e1d35e12243`; wdrożony klient `https://delwing.github.io/arkadia-web-client-extension/`.
+
+### 5.1 `window.client`, GMCP, typy API
+
+- `src/web/main.ts:203` ustawia bezwarunkowo `window.client = mudClient` (instancja `MudClient` z warstwy web, nie `Client`).
+- `src/web/MudClient.ts:849–859` `sendGmcp(path, payload = {})` wysyła GMCP po WebSocket we wszystkich trybach (`direct`, `helper`, `proxy`). `src/shared/socket/gmcp.ts:56–59` koduje `<path> <data>`; dla pominiętego payloadu idzie `<path> {}` — zweryfikowano na serwerze i w przeglądarce, że serwer ignoruje `{}` i odsyła pełną paczkę.
+- `api.gmcp` (`src/client/PluginApi/gmcp.ts:19–26`) ma tylko `get()` (lustro globalne `globalThis.gmcp`). W `ClientEvents` i `CommandOptions` nie ma wysyłki GMCP. Dlatego żądania GMCP (`char.options`, `char.info`) realizujemy przez osobny moduł `src/gmcpBridge.ts` z wywołaniem `globalThis.client.sendGmcp(pkg)` po sprawdzeniu `typeof fn === 'function'` (`fn.call(clientObj, pkg)`). **Nigdy** nie wysyłać surowych bajtów `buildGmcpRequest()` z biblioteki przez `api.command.send` (to ramka telnet IAC SB 201, nie komenda tekstowa).
+- Lustro GMCP (`src/client/gmcp.ts`): klucze z małych liter, `char.options` łączone klucz po kluczu. Dla reducera szerokości podawać **surowy payload zdarzenia `gmcp.char.options`**, nie scalone lustro. Uwaga: `char.options` wywołuje też `char.options.info`, gdzie `screen_width` jest tablicą wartości (`[0,40,60,80,100,150,200]`) — reducera karmić wyłącznie `gmcp.char.options`.
+
+### 5.2 Komendy, hooki, aliasy, lokalne echo
+
+- `src/client/CommandProcessor.ts:35–89` kolejność: (1) `commandHooks` (`null` = nic nie wysłać do gry i przerwać; `undefined` = bez zmian), (2) `stripPolishCharacters`, (3) mapa, (4) skróty obiektów `@X` → `ob_<num>`, (5) aliasy (pierwszy trafiony wygrywa; nieznany `/\w+` wypisuje `Nieznany alias`), potem `sendEvent('command')` i wysyłka.
+- `src/client/scripts/commandPreserveCaseMode.ts:22–53`: bez `options.preserveCase === true` komenda jest zamieniana na małe litery, chyba że zaczyna się od prefiksu z listy (`powiedz`, `'`, `krzyknij`, `szepnij`…). `ppowiedz`, `pkrzyknij`, `"` **nie są** na liście — dlatego każdą wygenerowaną komendę wysyłamy przez `api.command.send(gameCmd, false, { preserveCase: true })`. Parametr `echo = false` wyłącza lokalne echo komendy (`Client.ts:263–270`), żeby 3700-znakowa linia nie lądowała na ekranie gracza.
+- `api.command.send` (`src/client/PluginApi/command.ts:116–118`) woła `ctx.client.sendCommand` — przechodzi przez `commandHooks` (brak rekursji, bo wysyłamy już nośnik gry lub `opcje …`, a hook reaguje tylko na `as`/`ash`/`/arksylab`).
+- Hooki rejestrowane `api.commandHooks.register(cb, 100)` (wysoki priorytet, przed domyślnymi) — automatycznie czyszczone przez `ctx.onCleanup`, ale w `destroy()` i tak wywołujemy `api.commandHooks.unregister(id)`.
+- `api.aliases.register` nie nadaje się dla `as`/`ash`/`/arksylab`, bo aliasy działają po usunięciu ognisków diakrytycznych i po stripowaniu; `commandHooks` widzi pełną diakrytykę.
+
+### 5.3 Triggery, bufor ANSI, output, zdarzenia, postacie, UI
+
+- `src/client/Triggers.ts:222`: triggery regex domyślnie dopasowują `plainLine` i filtrują po CSS `type` tylko przy `isType`/`matchWhen`. Rejestrujemy `api.triggers.register(LINE_PATTERN, cb, 'arksylab')` i w callbacku **ignorujemy argument typu**. Zwrócenie `null` z triggera chowa linię — z triggera mowy nigdy nie zwracamy `null`.
+- `src/client/ansi/AnsiAwareBuffer.ts`: właściwość tekstowa bufora to `segment.state` (FormatStateSnapshot), NIE `segment.style` (zweryfikowano błędnym odczytem i potwierdzono poprawnym). `text` zwraca sklejony tekst, `length` długość, `slice` kopiuje z zachowaniem stanów segmentów. `replace(range, text, style)` (`:395–406`) usuwa zakres i wstawia nowy tekst jako jeden segment ze stylem `style` (`api.colors.fromHex(hex)` zwraca `{ foreground: { space: 'hex', color: hex } }` — `src/client/PluginApi/output.ts:84`), zachowując segmenty poza zakresem.
+- `api.output.print` przyjmuje `string | AnsiAwareBuffer | TextSelection` i dokleja do bufora bez dodawania `\n` — wielolinijkowy tekst pomocy/statusu drukować linia po linii (`text.split('\n')`).
+
+- `src/client/PluginApi/events.ts:85–105`: `api.events.on` woła `ctx.client.on` bez `ctx.track` — **nie jest czyszczone automatycznie** przy wyładowaniu pluginu. Używać `api.events.on(ev, fn, { signal: ac.signal })` ORAZ jawnie `api.events.off(ev, fn)` w `destroy()`, a na koniec `ac.abort()`.
+- `api.storage.character` podąża za aktywną postacią; `storage.character.onChange(key, cb)` porównuje `JSON.stringify` i pomija callback, jeśli wartość jest identyczna (`storage.ts:88–94`). Przełączenie postaci obsługujemy przez `api.character.onChange(cb)` (auto-śledzone przez `ctx.track`) i wtedy przeładowujemy stan postaci oraz czyścimy cache RAM i kolejki/timer'y.
+
+- UI popup (`src/client/PluginApi/ui/popups.ts`): `registerPersistentPopup({ id, title, createContent, initialWidth, initialHeight, pinned: false })` zwraca `Promise<PersistentPopupHandle>` (`open`, `close`, `isOpen`). String w `PopupContent` jest renderowany przez `dangerouslySetInnerHTML` — dlatego `createContent` zwraca wyłącznie węzeł DOM (`document.createElement`, `textContent`, zero `innerHTML`/`outerHTML`/`insertAdjacentHTML`). Popupy i `api.ui.addPopupMenuEntry` są auto-czyszczone przez `ctx.onCleanup`, ale w `destroy()` jawnie zamykamy popup i usuwamy wpis menu (`remove()`). Okno samo się nie otwiera w `init()` (auto-otwarcie tylko gdy gracz wcześniej je przypiął).
+
+### 5.4 Ładowanie pluginów, ZIP import, `odmien` i obiekty w kliencie
+
+- `src/client/PluginManager.ts:49` (`loadPlugin`), `:281–292` (`loadAsModule`: dynamiczny `import(url + '?_t=' + Date.now())` — pojedynczy plik ESM dla ładowania z URL), `:352` (`reloadPlugin` = unload + load). `stableId` walidowane do 1–64 znaków `[A-Za-z0-9._-]` i unikalności.
+- Alias klienta `/reload-plugins [nazwa|url]` (`src/client/main.ts:231`) przeladowuje wtyczkę przez `PluginManager`.
+- `src/client/scripts/externalScripts.ts`: pobranie `?add-script=<url>` ładuje wtyczkę URL automatycznie przy starcie (wykorzystane w weryfikacji Playwright).
+- `src/web/pluginImport.worker.ts`: import ZIP zakłada `plugin.json` w korzeniu archiwum (`entryPoint`), pomija pliki z kropką i `node_modules`, rozwiązuje wyłącznie importy `./` i `../` (dokleja `.ts`/`.js`/`.json`, gdy brak rozszerzenia) i bundluje `esbuild-wasm` z `format: 'esm'`, `target: 'es2020'`, `stdin` = `export * from 'entry'`. Ponowny import tego samego ZIP tworzy nowy wpis z nowym ID (`Date.now()`) — opisać to w `README.md`.
+- `src/client/scripts/odmiana.ts` + `odmianaStore.ts`: klient sam pasywnie parsuje wypisy `odmien` i zapisuje do IndexedDB `ArkadiaOdmiana` — adapter tego nie rusza i nie gaguje cudzych wypisów; trzyma własny cache w RAM.
+- `api.objects.getObjectsOnLocation()` (`src/client/ObjectManager.ts`): obiekty z `objects.data` mają `desc` (opis bazowy w mianowniku), `num`, `shortcut`. Klient wysyła `Core.Supports.Add` z `Objects 1` oraz `Gmcp_msgs 1` i `Core.Options.Set base64_gmcp_msgs` — pakiety `objects.*` płyną w Dargoth.
+- Logowanie w UI klienta (`src/web/auth/AuthOverlay.tsx`): `#login-character`, `#login-password`, `#login-submit` (`connection.signIn({ character, password })`); `#connect-button` łączy bez logowania; `#message-input` to pole komend.
+
+### 5.5 Wyniki testu Playwright na wdrożonym kliencie (Chromium, 2026-12-22)
+
+Wykonano jednorazową sondę ESM (nie kod ArkSylab), załadowaną przez `?add-script=` z lokalnego serwera HTTP, plus logowanie do prawdziwej gry przez formularz UI klienta i wylogowanie:
+
+- `window.client` oraz `window.client.sendGmcp` dostępne: **tak**.
+- Wtyczka URL ESM załadowana przez `PluginManager`: **tak** (`probeLoadedViaUrl: true`).
+- `commandHooks` (priorytet 100) widzi diakrytykę przed `stripPolishCharacters`: odebrano dokładnie napis `as __BLOCK__ żółć śźęą`, a zwrot `null` nie wysłał nic do gry.
+- `AnsiAwareBuffer.replace` z `api.colors.fromHex`: bufor początkowo `Prefix: ` (`#ff8800`) + `wirepayload` (`#00ff00`), po `replace` części wire segmenty to `[{ text: 'Prefix: ', fg: '#ff8800' }, { text: '[#] decoded', fg: '#b48cff' }]`. Prefiks i jego kolor bez zmian, wstawiony tekst z `<b>html</b>` pozostaje zwykłym tekstem (`text` zawiera literalnie `<b>html</b>`).
+- Logowanie przez `#login-submit`: formularz zniknął (`display: none`), pierwszy otrzymany przez `api.events.on('gmcp.char.info', …)` pakiet miał `race = 'gnom'`.
+- `window.client.sendGmcp('char.info')` i `window.client.sendGmcp('char.options')` z poziomu przeglądarki: realne odpowiedzi serwera przyszły do listenerów pluginu (`char.options.screen_width` = `0`), lustro `gmcp.char.info.race` = `'gnom'`.
+- `/reload-plugins probe.js` wpisane do pola komend klienta: `initCount` 1 → 2, `destroyCount` 0 → 1, `errors: []`. Po ponownym `sendGmcp('char.info')` nowy pakiet trafił **wyłącznie** do instancji 2 (`insts` nowych zdarzeń = `[2]` — brak przecieku nasłuchu instancji 1). Hook komend po reloadzie wywołał się dokładnie **1 raz** na jedno polecenie (`hookDeltaAfterReload: 1`).
+- Trigger otrzymał `type = 'combat.avatar'` dla linii `/fake ProbeColor: test` i mimo tego poprawnie podmienił zakres przez `line.replace` — dowód w praktyce, że filtrowanie mowy po typie CSS łamałoby dekodowanie.
+- Wylogowanie komendą `zakoncz` wysłane przez `api.command.send('zakoncz', false)`: socket zamknięty (`isSocketOpen() === false`).
+
+## 6. Zweryfikowane reguły serwera Arkadii (pomiary na żywo)
+
+Pomiary wykonane wcześniej na sesji testowej (zakończonej poprawnie komendą `zakoncz`, z przywróceniem opcji wyjściowych). Nie przepisywać do repo żadnych imion postaci ani NPC z tych logów.
+
+- Stan wyjściowy: pozycja mapy, `room.info.exits` zawiera `dol`, komenda `d` przenosi do tawerny z NPC. Opcje startowe `screen_width: 0`, `autocorrect: 1` (GMCP `char.options`).
+- GMCP: zarówno żądanie `char.info` jak i `char.info {}` zwraca pełne `char.info`; zarówno `char.options` jak i `char.options {}` zwraca pełne `char.options` (37 pól).
+- **`odmien`:**
+  - Przyjmuje tylko podstawową formę mianownika: słowo kluczowe (z `Rozpoznawane nazwy`) albo pełny opis bazowy wielowyrazowy małymi literami. Zwraca 6 linii przypadków w stałej kolejności `Mianownik`, `Dopelniacz`, `Celownik`, `Biernik`, `Narzednik`, `Miejscownik` oraz linię `Rozpoznawane nazwy: a, b, c i d.` (parsowanie listy przez podział `/,\s*|\s+i\s+/` po usunięciu końcowej kropki).
+  - Odrzuca formy odmienione i zapis z wielkich liter (`Odmien <kto/co>?`, bez tabeli przypadków).
+  - Gdy gracz już poznał imię NPC (`przedstaw sie`), odpowiedź na dawny opis bazowy zawiera już odmianę imienia NPC (`Mianownik` = imię). Dlatego **cache odmian kluczujemy znormalizowaną frazą zapytania, nigdy samym polem `Mianownik` z odpowiedzi**.
+- **`szepnij`** (celownik — `komu?`):
+  - Działa dla pełnego wielowyrazowego Celownika (`Szepczesz do <cel w bierniku/podobnie>: …`, `verb: 'szepczesz'`, `mid` zaczyna się od ` do ` i mieści się w limicie 200 znaków `LINE_PATTERN`), dla słowa kluczowego w Celowniku oraz dla `ob_<num>` (czyli skróty `@` rozwijane przez klienta do `ob_<num>` też działają na serwerze).
+  - Podanie mianownika daje tekst serwera `Szepnij komu co?` — linia ta nie pasuje do `LINE_PATTERN`, plugin jej nie gaguje i nie zmienia.
+- **`powiedz do <kogo>`**: wymaga **Dopełniacza** (`kogo?`). Mianownik lub Celownik dają `Do kogo chcesz sie odezwac?` (nie pasuje do `LINE_PATTERN`). Pełny wielowyrazowy Dopełniacz i słowo kluczowe w Dopełniaczu działają. Reakcja NPC (`… syczy: …`) ma czasownik spoza listy `LINE_PATTERN` — zostaje nietknięta.
+- **Przysłówki i nośniki publiczne:**
+  - `ppowiedz czesc …` — `czesc` traktowane jako treść (`Mowisz: Czesc …`), serwerowy słownik przysłówków jest wewnętrzny i nie znamy go z kodu klienta.
+  - `ppowiedz wesolo …` → `Mowisz wesolo: …`; `ppowiedz wesolo do <cel> …` działa analogicznie.
+  - Serwer bierze **najwyżej 1 wyraz przysłówka**: `ppowiedz spokojnie radosnie …` → `Mowisz spokojnie: Radosnie …`.
+  - `"` i `'` działają jak skróty nośnika, `pkrzyknij wesolo proba jeden` → `Krzyczysz wesolo: Proba jeden.`.
+- **Macierz protokołu `arksylab-js` 1.1.2 na żywo:** 24/24 przypadków (12 przy `autokorekta +` z potwierdzeniem GMCP `1`, 12 przy `autokorekta -` z potwierdzeniem `0`) miało dokładnie 1 trafienie, 1 dokładną treść i poprawny prefiks linii. Pokryte: `powiedz` w powietrze, `powiedz do` wielowyrazowy Dopełniacz, `szepnij` wielowyrazowy Celownik, `'` i `"`, `ppowiedz` z przysłówkiem i z przysłówkiem+celem, diakrytyka UTF-8, maksymalny otwarty ładunek **1241 B** UTF-8 (wire 3734 znaki, komenda 3743 znaki — przy `screen_width: 0` serwer nie łamie linii), **1214 B** kluczowy, 0 fałszywych trafień przy dekodowaniu kluczowego z `key: null`. `deriveKey` wywołane 1 raz. `checkSend` przy 1242 B odrzucił `OVER_LIMIT` i nic nie wysłano.
+
+## 7. Zamrożone decyzje projektowe adaptera (nie otwieramy ponownie odrzuconych wariantów)
+
+### 7.1 Architektura plików i typów
+
+- `plugin.json`: `entryPoint: "index.ts"`, `version` == `metadata.version` == `"1.0.0"`, `licenses` dla pluginu (`AGPL-3.0`) i biblioteki (`MIT`).
+- `package.json`: `"private": true`, `"type": "module"`, brak `dependencies` runtime (biblioteka vendorowana i bundlowana), skrypty:
+  - `"types": "arkadia-plugin types"`
+  - `"typecheck": "tsc --noEmit"`
+  - `"test": "node --test tests/*.test.mjs"`
+  - `"build": "node scripts/build.js"`
+- `tsconfig.json`: zgodny z `arkadia-plugin init` (`target: ES2022`, `module: ESNext`, `moduleResolution: Bundler`, `strict: true`, `noEmit: true`, `skipLibCheck: true`) plus `allowJs: true`, `checkJs: false`, `lib: ['ES2022', 'DOM', 'DOM.Iterable']`.
+- **Jedno graniczne wejście do biblioteki: `src/engine.ts`.** Robocze sprawdzenie wykazało, że TypeScript 7 przy `allowJs: true` błędnie zawęża typy z `vendor/index.js` (`TS2353` dla opcji i unii zwrotów). W `src/engine.ts` robimy `import * as vendor from '../vendor/index.js'` i eksportujemy `export const engine = vendor as unknown as EngineExports` z jawnym interfejsem `EngineExports` (potwierdzone wcześniej `tsc` exit 0 i bundlem esbuild ESM ~59 kB importowalnym w Node). Żaden inny plik adaptera nie importuje bezpośrednio z `vendor/` — tylko `engine` z `src/engine.ts` (i typy z `@arkadia/plugin-types` jako `import type`).
+- Wszystkie importy runtime w adapterze względne (`./`, `../`) z jawnym rozszerzeniem `.ts`, aby działał zarówno esbuild, jak i resolver ZIP workera (`esbuild-wasm` target `es2020`).
+- Kod najwyższego poziomu modułów nie dotyka `document` ani `window` (żeby zbundlowany plik ESM dawał się zaimportować w Node w teście smoke). Kontakt z `window.client` wyłącznie wewnątrz funkcji i za strażnikiem `typeof`.
+
+### 7.2 Wysyłka `as` / `ash` (`src/send.ts`)
+
+Kontrakty z kodu `sendcheck.js` i `profile/arkadia.js` (1.1.2 — sprawdzone wprost w plikach):
+- `profile.carrierCommands` = `['szepnij', 'powiedz', 'ppowiedz', 'krzyknij', 'pkrzyknij', "'", '"']`.
+- `profile.adverbCarriers` = `['ppowiedz', 'pkrzyknij', '"']`. Nośniki bez gniazda przysłówka: `powiedz`, `krzyknij`, `szepnij`, `'` — dla nich `adverb` jest zawsze `null`.
+- `checkSend({ profile, carrier, text, mode, hasPassphrase })` sprawdza kolejno: nośnik (`checkCarrier` względem `carrierCommands`), hasło przy `mode === 'keyed'`, limit bajtów UTF-8 samej treści `text` (`maxContentBytes`: 1241 B otwarte, 1214 B kluczowe). Zwraca `{ ok: true }` albo `{ ok: false, code, ... }`.
+- `codec.encodeForSend(text, { mode, dialectId, key })` zwraca `{ wire, frame, dialectId, mode }` i rzuca wyjątek, gdy `wire.length > profile.maxWireChars` (`3736`). Adapter wywołuje go w `try/catch` po `checkSend`.
+- `buildSendLine({ profile, mode, carrier, adverb = null, recipient = null, wire })` skleja `[as|ash, carrier, adverb?, recipient?, wire].join(' ')`. Niepusty `adverb` dla nośnika spoza `adverbCarriers` rzuca wyjątek — nasze reguły nigdy nie podają wtedy `adverb`, a wywołanie dodatkowo chronimy `try/catch`.
+- Wyjście `buildSendLine` zaczyna się od `as ` lub `ash ` (to lokalny prefiks wtyczki, NIE komenda gry — serwer na dosłowne `as …` odpowiada `Slucham?`). Adapter odcina prefiks do pierwszej spacji i wysyła resztę (`<nośnik> ... <wire>`) przez `api.command.send(gameCmd, false, { preserveCase: true })`.
+
+Przechwytywanie:
+- Przez `api.commandHooks.register(hook, 100)` (nie aliasy — hook widzi diakrytykę przed `stripPolishCharacters`, potwierdzone w Playwright). Hook reaguje na pierwszy token będący dokładnie `as` lub `ash` (bez względu na wielkość liter; nie reaguje na przypadkowe słowa zaczynające się na `as`). `/arksylab` obsługuje ten sam hook (zwraca `null` i woła dispatcher komend).
+- Dla pasujących `as`/`ash` hook **zawsze zwraca `null`** — oryginał nigdy nie trafia do gry. Inne komendy → `return undefined` (przechodzą bez zmian, zero ingerencji w zwykłą mowę gracza). Cały kod obsługi w `try/catch` z lokalnym komunikatem błędu — zero niespłaszczonego wyjątku.
+
+Parsowanie składni (bez separatorów, składnia identyczna jak w grze z helpu):
+- Pierwszy token po `as`/`ash` = `carrier`. Jeśli nie ma w `profile.carrierCommands` (bez względu na wielkość liter — normalizujemy do kanonicznego napisu z profilu) → `translate('error.unknownCarrier', { token, valid: profile.carrierCommands.join(' ') }, 'pl')`, brak wysyłki. (Weryfikacja `carrier` dzieje się też w `checkSend`, więc najpierw możemy złożyć wstępny `carrier` z tokenu i puścić `checkSend` — kolejność komunikatów stała: nieznany nośnik, potem cel/hasło/limit. Żeby kolejność błędów była 100% deterministyczna i zgodna z `checkSend`, przy nieznanym nośniku od razu zwracamy komunikat `checkSend`/`checkCarrier`.)
+- Pozostałe słowa po nośniku nazywamy `tokens`:
+  - **Nośniki `szepnij` i `powiedz do` (i `powiedz` bez `do`):**
+    - `szepnij <komu> <co>`: `komu` wyznaczone regułą granicy celu poniżej; `recipient` = samo `<komu>` (bez `do`), `adverb = null`. Brak `<komu>` lub puste `<co>` → lokalny komunikat (gdy brak jakiegokolwiek słowa po nośniku: `error.recipientNotFound` z `{recipient}` pustym albo komunikat pomocniczy — ustalone w E5 testem na stały klucz katalogu i parametry, zero `{...}`).
+    - `powiedz` (i `'`) gdy `tokens[0] === 'do'`: reszta po `do` przechodzi regułę celu dla `powiedz do`; `<kogo>` wyznaczone regułą; `recipient = 'do ' + <kogo>`, `adverb = null`, `text` = treść po `<kogo>`. (W `buildSendLine` `recipient` wstawiany jest wprost jako element — `'do ' + kogo` daje na drucie `powiedz do <kogo> <wire>`; sprawdzone na żywo i w teście protokołu.) Jeśli cel albo `<co>` puste → komunikat odmowy, brak wysyłki.
+    - `powiedz` (i `'`) bez `do` na początku: cała reszta = `text` (`adverb = null`, `recipient = null`).
+    - `krzyknij`: cała reszta = `text` (`adverb = null`, `recipient = null`).
+  - **Nośniki z gniazdem przysłówka (`ppowiedz`, `"` oraz `pkrzyknij`):**
+    - Szukamy pierwszego tokenu równego dokładnie `do` (indeks `k` w `tokens`):
+      - `k === 0`: brak przysłówka (`adverb = null`), po `do` cel z puli (`powiedz do` — reguła celu z puli) i treść `<co>`; `recipient = 'do ' + <kogo>`.
+      - `k === 1`: 1-wyrazowy przysłówek `adverb = tokens[0]` (dokładnie tak, jak wpisał gracz — zero generowania), po `do` cel z puli i `<co>`; `recipient = 'do ' + <kogo>`. Wynik na drucie po odcięciu `as `: `ppowiedz wesolo do <kogo> <wire>` (albo `" wesolo do <kogo> <wire>`).
+      - `k > 1` (więcej niż 1 słowo przed `do`): lokalna odmowa — przysłówek może być najwyżej jednowyrazowy (serwer i tak bierze tylko 1 słowo i przesuwa drugie do treści — udowodnione na żywo `Mowisz spokojnie: Radosnie …`). Wypisujemy lokalnie komunikat (własny krótki polski komunikat adaptera bez `{...}` albo klucz z katalogu, jeśli pasuje — bez `adverb` przekazywanego do `buildSendLine`), zero wysyłki.
+      - `k === -1` (brak `do` w tokens):
+        - dla `pkrzyknij`: pierwszy token = `adverb` (`<jak>` zgodnie z `pkrzyknij <jak> <tekst>` z GAME-HELP), reszta = `text`; `recipient = null`. Wymaga niepustego `adverb` i niepustego `text` (mniej niż 2 tokeny → komunikat lokalny, brak wysyłki). Potwierdzone na żywo: `pkrzyknij wesolo proba jeden` → `Krzyczysz wesolo: Proba jeden.`.
+        - dla `ppowiedz` i `"`: `adverb = null`, całe `tokens` połączone spacjami = `text` (`recipient = null`). Dlaczego: bez słownika przysłówków serwera rozcinanie pierwszego słowa zwykłej treści byłoby zgadywaniem (a `czesc` nie jest przysłówkiem — udowodniono na żywo). Tak każde słowo wpisane przez gracza jest kodowane i wraca 1:1 bez utraty, a `"` bez przysłówka działa jak `powiedz` (help gry). Forma z przysłówkiem dla `ppowiedz`/`"` przez `as`/`ash` jest dostępna przez `do` (`as ppowiedz wesolo do <cel> <treść>`); czyste mówienie z przysłówkiem bez szyfrowania gracz wpisuje normalnie bez `as`. Dokumentujemy to wprost w `README.md`.
+
+Reguła granicy celu (`<komu>` / `<kogo>`) — deterministyczna, zero wymyślonych końcówek odmian:
+- Cel podaje gracz sam w wymaganym przez grę przypadku (`szepnij` → Celownik, `powiedz do` → Dopełniacz). Plugin **nigdy** nie odmienia celu przez `odmien` ani nie dokleja końcówek — do gry trafia podciąg wpisany przez gracza (lub `ob_<num>`).
+- Pula znanych fraz celu budowana na żywo z `api.objects.getObjectsOnLocation()` (plus cache RAM odmian, klucz = `desc` obiektu w małych literach):
+  - `ob_<num>` dla każdego obiektu,
+  - frazy `@<shortcut>` zmapowane na `ob_<num>` (hook biegnie przed `expandObjectShortcuts` w `CommandProcessor.ts:59`, więc sami rozwiązujemy `@skrót` z pola `shortcut` obiektów z pokoju — niezależnie wielkości liter; nierozpoznany `@...` zostaje jak wpisano),
+  - `desc` danego obiektu (mianownik bazowy) oraz jego **6 form przypadków z cache RAM odmian** (kluczowane frazą `desc`, nie zwróconym `Mianownik` — patrz sekcja 6 o zmianie po `przedstaw sie`),
+  - słowa kluczowe z `Rozpoznawane nazwy` z cache RAM odmian dla tego `desc`.
+- Dopasowanie: najdłuższa fraza z puli pasująca na początku pozostałego napisu **na granicy słowa** (case-insensitive). Przy wielu trafieniach o tej samej długości wygrywa forma właściwego przypadku (dla `szepnij` Celownik, dla `powiedz do` Dopełniacz — porównanie z formą z cache RAM dla tego przypadku; inaczej kolejność stabilna wg puli). Wybrany `<kogo>`/`<komu>` to **wycinek z oryginalnego napisu gracza** (jego wielkość liter i odmiana zachowane), z wyjątkiem `@skrót` → `ob_<num>`.
+- Gdy dopasowanie z puli znajdzie frazę i zostanie po niej niepuste `<co>` → bierzemy ten wielowyrazowy (lub 1-wyrazowy) cel z puli.
+- Gdy dopasowanie z puli NIE istnieje (albo po nim nie ma `<co>`):
+  - dla `szepnij`: `<komu>` = pierwszy token (1 wyraz; rozpiętość 1 wyrazu nie jest zgadywana — dzięki temu działają `szepnij karczmarzowi …` i `szepnij andrzejowi …`, których odmienionych imion/słów kluczowych nie zwraca pełnofrazowy `odmien`), a `<co>` = reszta. Brak `<co>` (np. samo `as szepnij karczmarzowi`) → lokalna odmowa, brak wysyłki. Uwaga zapisana w `README.md`: wielowyrazowy cel odmieniony powinien pochodzić z puli (opis z pokoju — plugin w tle zbiera jego odmiany) albo być podany jako `ob_<num>`/`@skrót`. Cel przekazany do gry bez zmiany odmiany — błędną formę przypadku oceni serwer, plugin jej nie gaguje.
+  - dla `powiedz do` (i `ppowiedz`/`"` z `do`): brak trafienia w puli → odmowa lokalna `translate('error.recipientNotFound', { recipient: kandydat }, 'pl')` (zgodnie z normatywnym `DECISIONS.md` sec. 3: „no match = refusal with a message. No guessing”) — **nigdy** nie tniemy pierwszego słowa z wielowyrazowego celu przy `powiedz do`, żeby nie wysłać wiadomości do złej osoby. `{recipient}` = pierwszy token po `do` (krótki, jednoznaczny, bez treści wiadomości — dokładnie ten parametr sprawdza test E5).
+
+Walidacja i wysyłka po ustaleniu `{carrier, adverb, recipient, text}`:
+1. `checkSend({ profile, carrier, text, mode, hasPassphrase: Boolean(passphrase) })` — przy `ok: false` mapowanie kodów:
+   - `UNKNOWN_CARRIER` → `translate('error.unknownCarrier', { token: carrier, valid: profile.carrierCommands.join(' ') }, 'pl')`,
+   - `KEYED_NEEDS_PASSPHRASE` → `translate('error.keyedNeedsPassphrase', {}, 'pl')`,
+   - `OVER_LIMIT` → `translate('error.overLimit', { mode: mode === 'open' ? 'jawny' : 'haslowy', max: res.max, actual: res.actual }, 'pl')`.
+   Brak wysyłki przy każdym błędzie.
+2. Klucz szyfru dla `ash` z cache RAM klucza (`deriveKey` raz na frazę na postać), dla `as` `key = null`. `codec.encodeForSend(text, { mode, dialectId, key })` w `try/catch` (błąd limitu wire mapowany na `error.overLimit` lub lokalny komunikat — bez wyjątku na zewnątrz). Kolejność: `checkSend` PRZED kosztownym kodowaniem/szyfrowaniem.
+3. `buildSendLine({ profile, mode, carrier, adverb, recipient, wire })` w `try/catch`, odcięcie `as `/`ash ` do pierwszej spacji, `api.command.send(gameCmd, false, { preserveCase: true })`. Na końcu hook zwraca `null`.
+
+### 7.3 Odbiór i podmiana linii (`src/receive.ts`)
+
+- `api.triggers.register(LINE_PATTERN, cb, 'arksylab')` — bez filtrowania po CSS `type` (mowa potrafi dostać typ spoza `say`, co udowodnił test przeglądarkowy `combat.avatar` oraz `other` z komunikatów GMCP).
+- Wołamy funkcję biblioteki przetwarzającą linię (`processLine` / `parseLine` z `engine`, zgodnie z rzeczywistym eksportem 1.1.2 sprawdzonym w `vendor/index.js` przy E4) z kontekstem: odpowiedni `key` tylko dla trybu kluczowego względem klucza postaci (dla linii otwartej `key: null` lub wywołanie trybu zgodne z API biblioteki), `profile`, opcje skip-scan `S=0..8` (biblioteka robi to sama — adapter ręcznie nie tnie tokenów), `candidateScore >= 0.8`, `normalizePayload` obsługuje kapitalizację i kropkę autokorekty.
+- Gdy brak trafienia lub treść po podmianie byłaby pusta/niepoprawna: **zwracamy dokładnie ten sam obiekt `line`** (`return line`), nigdy `null` i nigdy nie ruszamy linii.
+- Przy trafieniu: `m = matchSpeakingLine(line.text)`, `start = line.text.length - m.payload.length`. Weryfikacja spójności: `line.text.slice(start) === m.payload`, `start >= 0`, oraz wynik `res` z biblioteki zgadza się z `prefix + marker + ' ' + content`. Przy jakiejkolwiek niezgodności `return line`. Inaczej `line.replace([start, line.length], marker + ' ' + res.content, api.colors.fromHex(kolorDlaTrybu))` i `return line`. Kolor otwarty domyślnie `#35c4ff`, kluczowy `#b48cff` (ustawialne per postać). Znak markera z biblioteki (`marker` wyniku) zawsze widoczny w tekście. Treść wstawiana wyłącznie jako segment tekstowy bufora — nigdzie HTML.
+
+### 7.4 Stan per postać, kryptografia, dialekt i kolory
+
+- Klucz szyfru: `deriveKey` wywoływane **raz na frazę hasła na postać** i trzymane jako bajty klucza wyłącznie w RAM. Zmiana hasła unieważnia cache klucza i liczy ponownie raz przy następnej potrzebie. Hasło szyfrowania zapisywane w `api.storage.character` (plaintext lokalny klienta — ostrzeżenie w `README.md`, w pomocy i przy statusie tylko `status.passSet` / `status.passUnset`, hasło nigdy nie jest drukowane ani logowane). `deriveKey` kosztuje setki ms (`scrypt` N=32768, r=8, p=1) — nigdy w pętli per linia przy stałym kluczu.
+- Kolory (`openColor`, `keyedColor`) per postać w `api.storage.character`, domyślne `#35c4ff` i `#b48cff`, walidacja `#rrggbb`.
+- Dialekt per postać: tryb ręczny (0–7) zawsze wygrywa z `auto`. Tryb `auto`: mapowanie rasy z `gmcp.char.info.race` przez `arkadiaProfile.raceToDialectKey` → klucz → `tables.byKey.get(key).id` (`byKey` to `Map`, `byPlCode` to zwykły obiekt). 8 ras w GMCP: `czlowiek`, `elf`, `polelf` (halfelf), `ogr`, `gnom`, `krasnolud`, `halfling`, `mutant`. Przy braku rasy/nieznanej rasie lub timeout z żądania `char.info`: fallback `czlowiek` (ID 0) i jednorazowy komunikat `dialect.fallback` z podstawionym `{dialect}`. Zmiana ręczna anuluje timer oczekiwania i ignoruje spóźnioną odpowiedź.
+- Przełączenie postaci (`api.character.onChange`): przeładowanie hasła/klucza (wyczyszczenie RAM starego klucza), kolorów, ustawień dialektu, stanu sesji szerokości (z zachowaniem trwałego `{mode, originalWidth}` nowej postaci) oraz wyczyszczenie cache RAM odmian, kolejki tła `odmien` i jej timerów.
+
+### 7.5 Pamięciowy cache odmian (LRU 100) i ciche pobieranie w tle
+
+- **Zero zapisu odmian na dysk / IndexedDB / `api.storage`.** Wyłącznie `Map` w pamięci: **ostatnich 100 różnych użytych odmian** (klucz = znormalizowana fraza bazowa z zapytania `trim().toLowerCase()`). Trafienie przesuwa wpis na koniec (`delete` + `set`), przy 101. nowym kluczu usuwany jest najstarszy (`map.keys().next().value`).
+- Wartość wpisu: 6 form przypadków (nazwy kluczy stałe) oraz listę słów kluczowych `Rozpoznawane nazwy` (przydatna do puli dopasowań, bez przepisywania cudzych danych na zewnątrz).
+- Cichy helper `odmien`: w tle, jeden na raz (FIFO, 1 oczekujące żądanie), wyłącznie dla opisów bazowych `desc` z aktualnego pokoju, których nie ma w cache RAM (i nie ma w puli bieżącej kolejki). Wysyłane `api.command.send('odmien ' + desc, false, { preserveCase: true })` (`echo: false`, nie drukuje lokalnie samej komendy).
+- Chowanie linii na ekranie: trigger tekstowy z wysokim priorytetem lub `matchWhen`? **Trigger przez `api.triggers.register` — sprawdzenie kolejności z resztą w E8.** Chowamy (`return null`) **wyłącznie** linie należące do aktualnie nagranej własnej sekwencji odpowiedzi na nasze własne zapytanie `odmien`: nagłówek kończący się ` odmienia sie nastepujaco:` zgodny z oczekiwanym oknem czasowym, kolejne 6 linii przypadków w ścisłej kolejności `Mianownik:`…`Miejscownik:` oraz ewentualna linia `Rozpoznawane nazwy:`. Odrzucony komunikat serwera `Odmien <kto/co>?` dla naszego żądania też chowamy i zdejmujemy z kolejki. **Nigdy** nie chowamy innych linii: ręczne `odmien` gracza, mowę, dialogi NPC, komunikaty systemowe i niepasujące fragmenty zawsze przechodzą przez `return line`. Timeout na pojedynczą odpowiedź tła (np. 3 s) zdejmuje nagłówek z oczekiwanych i czyści stan — żadnego „wiecznego chowania”. Pusta linia między blokami: przepuszczana (bezpieczniej niż zgadywanie). Kolejka i timery czyszczone przy zmianie postaci i w `destroy()`.
+
+### 7.6 Komendy `/arksylab` (`src/commands.ts`)
+
+- Wykrywanie `/arksylab …` w `commandHooks` (hook zwraca `null` i nie puszcza `/arksylab` do klienta/gry, żeby klient nie wypisał `Nieznany alias` — potwierdzone w `CommandProcessor.ts:83–85` że nieznany `/\w+` bez aliasu wypisuje `Nieznany alias`). Komenda zawierająca spacje i polskie znaki: tokenizacja przez `trim().split(/\s+/)`.
+- Podkomenda rozpoznawana przez `matchCommand(key, token)` i `commandName(key, profile.locale)` z **vendored 1.1.2** (ma już `pl.dialect = 'dialekt'`, `pl.pass = 'haslo'`, `pl.colors = 'kolory'`, `pl.width = 'szerokosc'`, `pl.status = 'status'`, `pl.help = 'pomoc'`, `pl.passReset`/`colorsReset` = `'reset'`, `pl.colorsOpen = 'otwarte'`, `pl.colorsKeyed = 'haslowe'`). Oba języki akceptowane zawsze; wyświetlany język to `profile.locale` (`'pl'`).
+- Formatowanie komunikatów **wyłącznie** przez `engine.translate(key, params, profile.locale)` z `messages.js` — biblioteka robi podstawianie `{param}` i wybór katalogu PL/EN. Żadnego ręcznego przepisywania szablonów katalogu w adapterze. Po każdym komunikacie test sprawdza, że nie ma `\{[a-zA-Z]+\}`.
+- Dokładne klucze i parametry z `messages.js` 1.1.2 (zweryfikowane w pliku):
+  - `pass.set` (bez parametrów), `pass.reset` (bez parametrów). Hasło zapisywane do `api.storage.character` (klucz `passphrase`), `pass reset` czyści wartość (pusty string / `null` — ustala `state.ts` i test) i kasuje bajty klucza z cache RAM. Status hasła: `translate('status.passSet')` = `'ustawione'` / `translate('status.passUnset')` = `'brak'`. Hasło **nigdy** nie jest częścią żadnego komunikatu wyjściowego ani logu.
+    - Uwaga o lokalnym echo i historii: `CommandProcessor.sendCommand` (`:35–89`) uruchamia `commandHooks` na samym początku, a my zwracamy `null` — komenda `/arksylab haslo <haslo>` nie trafia do gry ani do `echo` z `client.send`. W E6 sprawdzimy w kodzie klienta, czy warstwa UI `#message-input` zapisuje historię strzałki w górę przed `sendCommand` — w `README.md` opiszemy uczciwie zachowanie historii pola wejścia przeglądarki.
+  - `dialect` / `dialekt`:
+    - brak argumentu lub `auto` → `mode = 'auto'` dla postaci, komunikat `dialect.auto` z `{dialect}` po leniwym ustaleniu rasy (albo natychmiast z aktualnego lustra GMCP gdy rasa znana; bez czekania blokującego — po ustaleniu z GMCP `dialect.auto`, przy timeout/nieznanej rasie `dialect.fallback` z `{dialect: 'czlowiek'}`),
+    - argument będący jednym z 8 mianowników GMCP (`Object.keys(profile.raceToDialectKey)`: `czlowiek`, `elf`, `polelf`, `ogr`, `gnom`, `krasnolud`, `halfling`, `mutant`) → zapis ręczny `mode = 'manual'`, klucz tabeli `profile.raceToDialectKey[arg]`, dialekt ID z `tables.byKey.get(key).id`, komunikat `dialect.set` z `{dialect: profile.dialectNames[key]}` (czyli polski mianownik),
+    - argument spoza listy → `error.unknownDialect` z `{valid}` (stała lista `auto` + 8 mianowników GMCP, np. `auto, czlowiek, elf, gnom, krasnolud, polelf, ogr, halfling, mutant`).
+  - `colors` / `kolory` przez `engine.parseColorsArgs(tokens)`:
+    - `list` (`[]`) → wypisuje `colors.list` z `{open, keyed}` (aktualne hex postaci) i otwiera okno kolorów (udokumentowane spójnie w README i teście),
+    - `picker` `{scope}` → otwiera okno kolorów z fokusem/aktywnym zakresem `scope` (`open` lub `keyed`), bez dodatkowego wypisu lub z `colors.list` — ustalone: otwiera okno i drukuje `colors.list`? Lepiej czysto: `picker` tylko otwiera okno (bez zbędnego printu), `list` drukuje `colors.list` i otwiera okno — dokładnie tak testujemy,
+    - `set` `{scope, hex}` → zapisuje kolor per postać, wypisuje `colors.set` z `{which: scope, color: hex}` i odświeża podgląd otwartego okna,
+    - `reset` → przywraca `profile.defaultColors` (`#35c4ff`, `#b48cff`), zapisuje per postać, wypisuje `colors.reset` (bez parametrów), odświeża okno,
+    - błąd `UNKNOWN_COLOR_SCOPE` → `translate('error.unknownColorName', { which: action.token, valid: validColorScopes }, 'pl')`, gdzie `validColorScopes` = stały napis `'open, keyed, otwarte, haslowe, reset'` (parametr `{which}` i `{valid}` dokładnie jak w `messages.js`),
+    - błąd `BAD_COLOR_HEX` → `translate('error.badColorHex', { color: action.color }, 'pl')` (klucz jest **camelCase z małej**: `error.badColorHex`, NIE `BAD_COLOR_HEX`!).
+  - `width` / `szerokosc` przez `engine.parseWidthArgs(tokens)`:
+    - brak błędu → kontroler szerokości wykonuje `reduceWidth(state, { type: 'command', action: action.action })` (`status` / `auto` / `reset`) i wykonuje wszystkie zwrócone efekty (w tym `notify` przez `renderWidthNotice`) — parametry komunikatów `width.*` buduje sam reducer (`notifyOf` dokłada `cmd` i `sub`), więc zero ręcznego składania `width.status` w adapterze,
+    - `{action: 'error', code: 'UNKNOWN_WIDTH_ARG', token}` → wypisuje `buildWidthHelpBlock(profile, profile.locale)` z biblioteki (DECISIONS: „unknown subcommand arguments show `buildWidthHelpBlock`”) lub `width.status` — wybieramy `buildWidthHelpBlock` (zgodnie z DECISIONS) i testujemy brak `{...}`.
+  - `status` → jedna linia `translate('status.line', { passState, dialect, open, keyed }, 'pl')` (dokładnie te 4 parametry w szablonie `messages.js`!) + efekty reducera szerokości dla `{type: 'command', action: 'status'}` (czyli linia `width.status` z `renderWidthNotice`, lub `width.unavailable` gdy profil nie ma `widthControl`).
+  - `help` / `pomoc` → `buildHelp(profile, profile.locale)` (wypełnia `{carriers}`, `{cmd}`, `{sub}`, `{autoValue}` i dokleja blok szerokości) — drukowane przez `api.output.print` linia po linii.
+  - nieznana podkomenda → `translate('help.short', {}, 'pl')` przez `api.output.print`.
+
+### 7.7 Szerokość ekranu i `gmcpBridge` (`src/widthController.ts`, `src/gmcpBridge.ts`)
+
+Zweryfikowane w kodzie `width.js` 1.1.2 (nie z pamięci):
+- `createWidthState(profile, stored)` zwraca stan z polami: `widthControl`, `locale`, `cmd` (`profile.command`, czyli `'/arksylab'`), `sub` (`commandName('width', locale)` = `'szerokosc'`), `mode` (`'auto'` domyślnie, `'off'` gdy `stored.mode === 'off'`), `originalWidth` (`int >= 0` albo `null`), oraz polami sesji: `lastKnownWidth` (`null`), `pendingInternal` (`null`), `externalOverride` (`false`), `baselineDone` (`false`), `pendingRead` (`false`), `readAttempts` (`0`), `recheckPending` (`false`), `offWarned` (`false`).
+- `reduceWidth(state, event)` zwraca `{ state: next, effects }` (nie mutuje wejścia). Gdy zmieni się `mode` lub `originalWidth`, **jeden** efekt `{ type: 'persist', mode, originalWidth }` jest wstawiany na pozycję `0` (`effects.unshift`).
+- Obsługiwane typy `event` w `width.js`:
+  - `{ type: 'start' }` — ustawia `pendingRead = true`, `readAttempts = 1` i emituje `gmcp-request` (jeśli `widthControl` istnieje).
+  - `{ type: 'read-timeout' }` — reaguje tylko gdy `pendingRead`; przy `readAttempts < 2` zwiększa `readAttempts`, zostawia `pendingRead = true` i emituje kolejny `gmcp-request` (1 ponowienie!); przy 2. próbie ustawia `pendingRead = false` i emituje `notify` `width.readFailed` z `warn: true` (dla niezakończonej baseline albo dla `recheckPending` — przy `recheckPending` dodatkowo `mode === 'auto'` ustawia `externalOverride = true`).
+  - `{ type: 'set-timeout' }` — reaguje tylko gdy `pendingInternal !== null`; czyści `pendingInternal`, ustawia `recheckPending = true`, `pendingRead = true`, `readAttempts = 1`, emituje `gmcp-request`.
+  - `{ type: 'gmcp', package, payload }` — sam woła `readWidthFromGmcp(event.package, event.payload, next.widthControl)`. Adapter podaje surowy payload `gmcp.char.options` i `package: 'char.options'`. `readWidthFromGmcp` zwraca `null` gdy pakiet inny, payload nie obiektem/tablicą, brak własnego pola `screen_width` lub wartość nie jest liczbą całkowitą `>= 0`. Reducer sam rozróżnia baseline, `recheckPending`, `pendingInternal` (echo własnej komendy czyści `pendingInternal` po cichu; inna wartość czeka do timeoutu), zmianę zewnętrzną (`width.external` z `warn` gdy `w !== 0`, ustawia `externalOverride` i nie cofa zmiany), tryb `off` (brak komunikatów poza jednorazowym `width.wrapWarn` na starcie przy `w !== 0`).
+  - `{ type: 'command', action: 'status' | 'auto' | 'reset' }` — reducer sam emituje `notify` dla `width.status` (z `mode` z `width.modeAuto`/`width.modeOff`, `current` lub `'-'`, `original` lub `'-'` oraz `warn` gdy `lastKnownWidth !== 0` — uwaga: przy `lastKnownWidth === null` reducer ustawia `warn: true` bo `null !== 0`, więc `renderWidthNotice` doklei ostrzeżenie — tak działa biblioteka i tak to renderujemy, bez poprawiania biblioteki), `width.unavailable` (gdy brak `widthControl`), dla `auto` robi `gmcp-request` gdy `lastKnownWidth === null` lub od razu `applyAuto`, dla `reset` ustawia `mode: 'off'`, `originalWidth: null` i emituje `send-command` przywracające oryginał + `width.restored` (albo tylko `width.noOriginal` bez `send-command` gdy oryginału brak). Przy `widthControl === null` każda komenda daje `width.unavailable`.
+- Efekty z tablicy `effects` wykonujemy **w kolejności z tablicy**:
+  - `persist` → `api.storage.character.set(keyWidth, { mode: effect.mode, originalWidth: effect.originalWidth })` (przed wszystkimi późniejszymi efektami w tym przejściu — test zapisuje kolejność zdarzeń do tablicy śladu),
+  - `send-command` → `api.command.send(effect.command, false, { preserveCase: true })` (komenda `opcje szerokosc N` z `buildWidthSetCommand` wewnątrz reducera),
+  - `gmcp-request` → `gmcpBridge.request(effect.package)` — bridge woła `globalThis.client.sendGmcp(pkg)` (na drucie `<pkg> {}`, serwer odsyła pełne `char.options`), gdy bridge jest dostępny (`typeof clientObj.sendGmcp === 'function'`); gdy bridge niedostępny lub rzuci wyjątkiem → nic nie wysyłamy i zostawiamy działanie timerowi odczytu (który po 2 s wyśle `read-timeout`, robiąc dokładnie 1 ponowienie i potem `width.readFailed` z ostrzeżeniem — brak wyjątku na zewnątrz). **Nigdy** `buildGmcpRequest()` bajtami do `command.send`.
+  - `notify` → `engine.renderWidthNotice(effect)` i `api.output.print(text)` (jedna linia albo split po `
+`).
+- Synchronizacja timerów: kontroler po **każdym** przejściu wywołuje wewnętrzne `syncTimers()` (idempotentne, z wstrzykniętym `clock = { setTimeout(fn, ms), clearTimeout(id) }` — w testach zegar ręczny):
+  - jeśli `state.pendingRead` → ma być uzbrojony dokładnie jeden timer odczytu (2000 ms), którego callback wywołuje `applyEvent({ type: 'read-timeout' })` (callback sam czyści referencję przed `applyEvent`); jeśli `!state.pendingRead` → istniejący timer odczytu jest czyszczony.
+  - jeśli `state.pendingInternal !== null` → ma być uzbrojony dokładnie jeden timer ustawiania (2000 ms) wołający `applyEvent({ type: 'set-timeout' })` po wygaśnięciu; jeśli `pendingInternal === null` → timer jest czyszczony. (Przy potwierdzeniu echo w `gmcp` reducer czyści `pendingInternal` → `syncTimers` kasuje timer bez żadnego rechecku.)
+- Start w `init`: tworzymy stan przez `createWidthState(profile, storedWidth)` i jeśli `profile.widthControl` jest ustawiony → `applyEvent({ type: 'start' })`. W trybie `'off'` `start` robi `gmcp-request` i po odpowiedzi GMCP emituje co najwyżej jeden raz na sesję `width.wrapWarn` przy `w !== 0` — to zaprojektowane w bibliotece. `destroy()` czyści oba timery (`clearTimeout`) i zdejmuje listener `gmcp.char.options`; przełączenie postaci (`api.character.onChange`) czyści timery i buduje stan od nowa z `api.storage.character` dla nowej postaci.
+
+### 7.8 Okno kolorów (`src/colorsPopup.ts`)
+
+- `api.ui.registerPersistentPopup({ id: 'kolory', title: 'ArkSylab — kolory', createContent, pinned: false })` + wpis w menu popupów (`api.ui.addPopupMenuEntry`). Otwierane wyłącznie ręcznie (menu lub `/arksylab kolory …`) — nigdy automatycznie w `init()`.
+- `createContent` zwraca `Node` zbudowany przez `document.createElement`:
+  - 2 natywne pola `<input type="color">` i 2 pola tekstowe hex z klasą `.popup-input` — dwukierunkowa synchronizacja; nieprawidłowe hex blokuje zapis i wypisuje komunikat przez `textContent`,
+  - 2 syntetyczne linie podglądu (`Prefix: przykladowa wiadomosc` w kolorach testowych otwartym/kluczowym — tekst podglądu z kolorem zastosowanym do fragmentu treści),
+  - przyciski z klasą `.popup-btn`: przywróć domyślne, zapisz/zamknij,
+  - `style.font = 'inherit'` (lub klasą dziedziczącą font), **zero klas Bootstrapa**, polskie etykiety z pełną diakrytyką, komendy gry w podpowiedziach bez diakrytyki tam gdzie to komenda,
+  - kolory chromu UI tylko ze sprawdzonych zmiennych CSS: `--popup-bg`, `--popup-control-bg`, `--popup-input-bg`, `--popup-input-text`, `--popup-border`, `--popup-text`, `--popup-text-dim`, `--popup-accent`. Kolory wiadomości hex stosowane tylko do podglądu.
+- Weryfikacja: test jednostkowy z atrapą DOM rzucającą błędem przy ustawianiu `innerHTML`/`outerHTML`/`insertAdjacentHTML` + lokalny test w Chromium (headless) w jasnym i ciemnym motywie (sprawdzenie braku błędów i poprawnego koloru podglądu). Nie w CI macierzy e2e.
+
+### 7.9 Cykl życia `init()` / `destroy()` / `/reload-plugin`
+
+- `init(api)` asynchroniczne, zwraca `{ name: 'ArkSylab', version: PLUGIN_VERSION, stableId: 'arksylab' }` (`PLUGIN_VERSION` = `'1.0.0'`, spójne z `plugin.json`).
+- Moduł przechowuje w zmiennej modułowej uchwyt bieżącej instancji i zasobów. Na początku `init()` (lub w `destroy()` wywoływanym przez klienta) sprzątany jest poprzedni zestaw — idempotentnie, żeby ponowne wywołanie `init` na tym samym module nie zduplikowało triggerów ani hooków.
+- `destroy()` idempotentne (dwukrotne wywołanie bezpieczne, bez błędów): `ac.abort()`, jawnie `api.events.off(ev, fn)` dla każdej pary, `api.triggers.removeByTag('arksylab')`, `api.commandHooks.unregister(id)`, zamknięcie popupu i `menuEntry.remove()`, zatrzymanie wszystkich timerów, wyczyszczenie kolejki `odmien`, wyzerowanie tablic bajtów klucza w RAM i wyczyszczenie cache odmian LRU. Po `destroy()` w pamieci nie ma timerów, hooków, triggerów ani listenerów. Test integracyjny na mocku `PluginApi` liczy aktywne zasoby przed `init`, po `init`, po ponownym `init` (reload) i po podwójnym `destroy` — po sprzątnięciu dokładnie 0 dodatkowych zasobów względem stanu wyjściowego.
+
+### 7.10 Commit message lint, CI, test higieny, build i wydanie
+
+- `scripts/lint_commit_msg.mjs`: eksportuje czystą funkcję `lint(message)` bez efektów ubocznych przy imporcie oraz obsługuje CLI tylko przy uruchomieniu jako skrypt główny (`if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1]))`).
+  Reguły (zgodne ze strażnikiem biblioteki): cała treść po `trim()` ≤ 100 znaków, wyłącznie ASCII (`\x20`–`\x7e`, czyli także bez `\n` wieloliniowych — jedna linia), zakaz `camelCase` (`/[a-z][A-Z]/`), zakaz słów `fixup`/`squash` oraz zakazanych słów całych (`\b`): `fala`, `red`, `green`, `hunt`, `lustro`, `interop`, `mirror`, `e2e`, `dg`, `www`, `harness`, `spec`. Uwaga: w komunikatach commitów nie wolno używać słów `red`/`green` ani identyfikatorów `commandHooks`/`AnsiAwareBuffer` (mają wielkie litery w środku).
+- `.github/workflows/tests.yml`: `permissions: contents: read`, `actions/checkout`, `actions/setup-python` 3.12, `actions/setup-node` dla macierzy Node 20/22/24 dla testów (osobny leg lub krok na Node 24 dla `npm run types` → vendor check → `npm run typecheck` → `npm run build` → smoke bundla). Skrypty bash z `set -euo pipefail` i sprawdzaniem pełnego zestawu. Krok lintowania komunikatów commitów zdarzenia push/PR.
+- `tests/repo_hygiene.test.mjs`: skanuje pliki śledzone w repo (lista plików z drzewa lub `git ls-files` — w checkout CI i tarballu `git init -q && git add -A` albo odczyt wszystkich plików poza `.git` i `node_modules` — wybieramy niezależny od `.git` skan drzewa z pominięciem `node_modules`, `.git`, `dist`, żeby działał także na rozpakowanym tarballu), szukając: skrótów SHA-256 zakazanych nazw/identyfikatorów wrażliwych (postacie/NPC/login z logów i testów na żywo — plaintextu tych nazw w repo nie ma nawet w teście), wzorców tokenów `github_pat_`, `ghp_`, `npm_` (dłuższe sekwencje alfanumeryczne), oraz wulgaryzmów (lista wzorców słowotwórczych wulgaryzmów w kodzie testu). Test musi przechodzić na czystym repo i wykrywać celowo podłożony plik testowy w tymczasowej kopii.
+- `scripts/build.js`: esbuild z `index.ts` do `dist/plugin.js` (`bundle: true`, `format: 'esm'`, `target: 'es2020'`, bez zewnętrznych zależności runtime — wszystko wbudowane, łącznie z `vendor/`).
+- `scripts/build_release.mjs`: buduje deterministycznie dwa artefakty do `dist/`:
+  - `arksylab-dargoth-1.0.0.js` (pojedynczy zbundlowany plik ESM do załadowania w kliencie z URL — bez `import` zewnętrznych),
+  - `arksylab-dargoth-1.0.0.zip` (płaskie źródła do importu ZIP w kliencie: korzeń `plugin.json`, `index.ts`, `src/**`, `vendor/**` — 12 plików `.js`, `tsconfig.json`, `LICENSE`, `THIRD-PARTY-NOTICES.md`, `README.md` — posortowane wpisy, stałe daty modyfikacji, brak `node_modules`, `dist`, `.git` → powtarzalny identyczny SHA-256 przy dwóch budowaniach z rzędu).
+- `tests/release_package.test.mjs`: sprawdza powtarzalność bajtową archiwum, zgodność nazwy pliku i wersji z `plugin.json`, obecność `vendor/` i `plugin/profile/`, oraz symuluje dokładnie logikę `pluginImport.worker.ts` na rozpakowanym ZIP: wirtualny FS z `export * from '<entryPoint>'`, `esbuild.build` (`stdin` resolveDir w rozpakowanym katalogu, `bundle: true`, `format: 'esm'`, `target: 'es2020'`), import wynikowego kodu ESM w Node (przez tymczasowy plik `.mjs`), uruchomienie `init(mockApi)` i `destroy()`, plus pełne kodowanie i dekodowanie tekstu przez bibliotekę z bundla. Ładowanie `.js` z URL też testowane importem w Node.
+- `README.md` po polsku z pełną diakrytyką (komendy gry i `/arksylab` pisane tak jak w grze — bez diakrytyk tam, gdzie gra wymaga ASCII): instalacja z URL release i przez import ZIP (w tym uwaga, że ponowny import tego samego ZIP tworzy nowy wpis w edytorze z nowym ID — dla aktualizacji przez URL zalecany URL z tagiem wersji i `/reload-plugins`), składnia `as`/`ash` wszystkich nośników z dokładnymi regułami granicy celu i przysłówka, cel `szepnij` w Celowniku (`szepnij karczmarzowi`, `@` → `ob_`), `powiedz do` w Dopełniaczu, brak separatorów, okno kolorów, szerokość `auto`/`reset`, ciche `odmien` w tle i RAM 100 odmian, oraz ostrzeżenia: jawny tekst wiadomości otwartych widoczny dla każdego z biblioteką, lokalne hasło szyfrowania przechowywane jawnie w magazynie klienta przeglądarki, brak perfect forward secrecy i brak anonimowości nadawcy. Dokumentacja weryfikowana testem spójności (komendy w README zgodne z `COMMAND_NAMES`, wersja zgodna z `plugin.json`, brak obietnic o publiczności w marketplace, brak zakazanych nazw).
+
+## 8. Wzorce życia z repo biblioteki (`arksylab-js` 1.1.2 — tylko odczyt API)
+
+- `COMMAND_NAMES.pl` w 1.1.2 ma już `dialect: 'dialekt'`; `matchCommand(key, token)` rozpoznaje angielskie i polskie nazwy bez względu na wielkość liter.
+- `parseColorsArgs(tokens)` zwraca: `{action:'list'}` dla `[]`, `{action:'reset'}` dla `reset`, `{action:'picker', scope}` dla `otwarte|haslowe|open|keyed` bez hex, `{action:'set', scope, hex}` (hex lowercased) dla poprawnego `#rrggbb`, `{action:'error', code:'UNKNOWN_COLOR_SCOPE', token}` lub `{action:'error', code:'BAD_COLOR_HEX', color}`. Przed użyciem w E6 odczytujemy dokładne szablony komunikatów z `vendor/` (nazwy pól parametrów w `profile.messages` / katalogu komunikatów — np. czy `UNKNOWN_COLOR_SCOPE` mapuje na parametr `{which}` czy `{scope}` — bez zgadywania, weryfikacja testem braku `{...}` na wypisie).
+- `parseWidthArgs(tokens)` zwraca `{action:'status'|'auto'|'reset'}` lub `{action:'error', code:'UNKNOWN_WIDTH_ARG', token}`.
+- `buildGmcpRequest(pkg)` zwraca surowe bajty telnetu `Uint8Array` (`IAC SB 201 <pkg> IAC SE`) — tylko do użytku bibliotecznego; w kliencie Dargoth używamy `window.client.sendGmcp(pkg)` (patrz 5.1 i 7.7).
+- `SEND_ERRORS` = `UNKNOWN_CARRIER`, `OVER_LIMIT`, `KEYED_NEEDS_PASSPHRASE`, `RECIPIENT_NOT_FOUND`. `checkSend` sprawdza kolejno: nośnik → hasło przy trybie kluczowym → limit bajtów UTF-8 (dla treści `<co>` przekazywanej do `checkSend` podajemy sam tekst wiadomości — limit dotyczy ładunku). `buildSendLine` łączy `[prefix, carrier, adverb?, recipient?, wire].join(' ')`; niepusty `adverb` dla nośnika spoza `profile.adverbCarriers` rzuca wyjątek (obsługiwany w `try/catch` lub wcześniej blokowany regułami parsera).
+
+## 9. Co jest poza zakresem / nie ruszamy
+
+- Zmiany w `Isithunzi000/arksylab-js` (zamrożone na `v1.1.2`).
+- Publikacja na npm lub w katalogu marketplace Dargoth.
+- Baza odmian na dysku / IndexedDB (świadomie tylko RAM 100 wpisów).
+- Separatory ` : ` w komendach, automatyczna zmiana odmiany celu podanego przez gracza, wymuszanie mianownika na graczu (wszystko odrzucone przez właściciela — nie proponować ponownie).
+- Zmiana fizyki czy regexów `arksylab-js` (reguła: plugin korzysta z biblioteki, tylko ją opakowuje).
+- Dotykanie wewnętrznego `odmianaStore` (IndexedDB klienta) ani ingerowanie w istniejące skrypty klienta poza przewidzianymi API pluginu.
