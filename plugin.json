@@ -1,12 +1,12 @@
 {
   "name": "ArkSylab",
   "entryPoint": "index.ts",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "metadata": {
     "name": "ArkSylab",
-    "version": "1.0.5",
+    "version": "1.0.6",
     "author": "Isithunzi000",
-    "description": "Sylabowy kamuflaż mowy w kliencie Dargoth: tryb otwarty i z hasłem (alias /arksylab)"
+    "description": "Sylabowy kamuflaż mowy w kliencie Dargoth: tryb otwarty i z hasłem (alias /arksylab pomoc)"
   },
   "licenses": [
     {

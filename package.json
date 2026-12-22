@@ -1,6 +1,6 @@
 {
   "name": "arkadia-dargoth-arksylab",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "private": true,
   "type": "module",
   "description": "ArkSylab syllabic speech steganography plugin for the Dargoth Arkadia client",
