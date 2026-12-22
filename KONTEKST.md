@@ -423,3 +423,9 @@ Wyniki testu na prawdziwym serwerze gry w kliencie Dargoth (Chromium): jedna pos
 - Standardowe ręczne paczki `arksylab-dargoth-X.Y.Z.zip` i `.js` pozostają dla instalacji z README — w Release dokładamy osobno `arksylab_X_Y_Z.zip` (URL assetu `releases/download/vX.Y.Z/...` używany przez `zip_url` w `publish.py` i `verify.py`).
 - Pages musi serwować `index.json` z listą `plugins` zawierającą `{ name: "arksylab", zip, file: "arksylab.js", kb }` oraz bundel `arksylab.js` (`verify.py` porównuje sondą `import_probe.mjs` `PluginInfo` i ślady rejestracji z bundlem katalogu). `init()` zwraca teraz `PluginInfo` z `name`, `version`, `author` i `description`.
 - `EXPECTED_REPO_ID` w `verify.py` to repo `arkadia-package-publish` (`1360323352`) — bez zmian. Slug w katalogu: `arksylab` (był wolny/404). Konfiguracja slugów w `publish.py`/`verify.py`/`publish.yml` żyje w repo `Isithunzi000/arkadia-package-publish`; publikacja odbywa się WYŁĄCZNIE ręcznym dispatch `publish.yml` z `publish=true` i osobnym jawnego zlecenia.
+
+
+#### 7.18.1 Stan gotowości na katalog — przygotowane, NIE opublikowane (2026-12-22)
+
+- Gotowe na GitHubie i w wydawcy: tag i release `v1.0.4` (3 publiczne assety, w tym `arksylab_1_0_4.zip` dla katalogu; SHA-256 w `PLAN.md`), Pages `index.json` + `arksylab.js`, slug `arksylab` skonfigurowany w `arkadia-package-publish` na `main` (`ed1fb5f09e2a1afc8858792bbb11010b6719c84c`, 113/113 testów lokalnie z archiwum). Suchy przebieg lokalny na żywych danych przeszedł (`guard OK`, plan `publish` z powodu braku wpisu).
+- **W katalogu nadal BRAK wpisu `arksylab` (HTTP 404)** — żadna publikacja nie została wykonana i nie wolno jej wykonać bez osobnego jawnego rozkazu właściciela. Jedyna operacja publikująca to później ręczny dispatch `Publish plugins` z `plugin=arksylab`, `publish=true`, `verify=true`. Tagów w katalogu `publish.py` nie wysyła.

@@ -589,3 +589,23 @@ Sprawdzono aktualny kod `scripts/publish.py`, `scripts/verify.py`, `scripts/impo
 - **Niezależna kontrola prawdziwym kodem repo publikacyjnego lokalnie** (bez modyfikowania go i bez wysyłki):
   - `publish.guard_zip('arksylab_1_0_4.zip', <bajty paczki>)` zwraca `'1.0.4'` bez wyjątku,
   - `verify.run_probe` na bundlu z Pages, na `index.ts` z ZIP i na ponownie skompilowanym bundlu z tego `index.ts` daje identyczne ślady: `verify.compare_footprints` zwraca `[]` (0 różnic) dla obu par; `pluginInfo` = `{ name: 'ArkSylab', version: '1.0.4', author: 'Isithunzi000', description: '…' }`.
+
+### Weryfikacja wydania 1.0.4 i przygotowania wydawcy katalogowego — stan końcowy (2026-12-22)
+
+- Commit kodu i testów 1.0.4: `8cf9105f66804ab118ea35d746cd0fdf163058df` — CI `Tests` run `51135074460` (`success`), CI `Build Pages` run `51135074554` (`success`), lokalnie 133/133 na Node `v24.24.0` na dokładnym checkout tego commita.
+- Tag adnotowany `v1.0.4`: obiekt tagu `b4aee7df856d4791f877f2e48227d370e39413c4` → commit `8cf9105f66804ab118ea35d746cd0fdf163058df`.
+- GitHub Release **`ArkSylab v1.0.4`** (id `493324415`, opublikowany, `draft: false`, `prerelease: false` — ID sprawdzone w API przy publikacji):
+  - `arksylab-dargoth-1.0.4.js` — **107396 B**, SHA-256 `7dfdd6fdf4818c6ffe84250c9fac517b24c931b3494b2c040b827328fa995d1c`,
+  - `arksylab-dargoth-1.0.4.zip` — **61120 B**, SHA-256 `ec7ea0d47de18bb7f9cc6e078205907b99ca5c2968b547145d9ff19c5df5ae3d`,
+  - `arksylab_1_0_4.zip` — **26597 B**, SHA-256 `3877c266fc3623574e8c5a8b24d1866139dcf7a03452e575e3e9042bed843a9d` (paczka katalogowa).
+- Wszystkie trzy załączniki pobrane publicznie bez logowania są bajtowo zgodne z czystym buildem tagu i z polem `digest` GitHuba. Link `releases/latest/download/arksylab-dargoth-1.0.4.zip` z README zwraca HTTP 200 z dokładną paczką 1.0.4. Żywy `index.json` na Pages ma wpis `{ name: "arksylab", zip: "arksylab_1_0_4.zip", file: "arksylab.js", kb: "104.9" }`.
+- Konfiguracja sluga `arksylab` (8. slug) zapisana w `Isithunzi000/arkadia-package-publish` na `main` commitem `ed1fb5f09e2a1afc8858792bbb11010b6719c84c`:
+  - `scripts/publish.py`, `scripts/verify.py` (`PLUGINS`, `INDEX_URLS`, `zip_url` z assetu Release, `BUNDLE_URLS`), opcja `arksylab` w `publish.yml` oraz `README.md` i testy.
+  - Lokalnie RED (8 nowych testów — wszystkie 8 padły na starym kodzie) → GREEN **113/113** unittestów na Node `v24.24.0`; ponownie 113/113 z czystego archiwum pobranego z GitHuba dla commita `ed1fb5f0`.
+  - **Publikacji NIE wykonano.** Zero uruchomień `publish.yml` (najnowszy run nadal z 2026-12-05), publiczne API katalogu zwraca nadal HTTP 404 dla `arksylab`.
+  - **Pełny lokalny suchy przebieg na żywych URL-ach** (z archiwum commita `ed1fb5f0`, bez `--publish`, bez zmiennych OIDC, kod wyjścia `0`, 0 POST-ów):
+    - `arksylab: nasza 1.0.4 / katalog - -> publish (brak wpisu w katalogu)`
+    - `guard OK: arksylab_1_0_4.zip (wersja 1.0.4)`
+    - `DRY-RUN: do publikacji: arksylab (uruchom z --publish w GitHub Actions)`
+  - Symulacja post-publish `verify.py` na realnych bajtach ZIP i bundla: **5/5 `[OK]` i `WYNIK: OK`**, 0 POST-ów.
+- Do wykonania wyłącznie na osobne, jawne zlecenie właściciela: jeden ręczny dispatch `Publish plugins` w repo `arkadia-package-publish` (`plugin = arksylab`, `publish = true`, `verify = true`, opcjonalny `changelog`); po publikacji ewentualne uzupełnienie tagów w UI katalogu (multipart `publish.py` wysyła tylko `slug`, `version`, `changelog` i plik).
