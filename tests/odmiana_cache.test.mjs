@@ -108,9 +108,11 @@ test('silent background learner sends one odmien at a time with echo false, hide
   assert.deepEqual(entry.keywords, ['karczmarz', 'wlasciciel', 'mezczyzna', 'Alabaster']);
   assert.equal(cache.get('alabaster'), undefined, 'Mianownik name not used as cache key');
 
-  assert.equal(env.sent.length, 2, 'next queued odmien starts after first completes');
+  assert.equal(env.sent.length, 1, 'next queued odmien waits for pacing interval after first completes');
+  env.clock.advance(1100);
+  assert.equal(env.sent.length, 2, 'next queued odmien starts after pacing interval');
   assert.equal(env.sent[1].command, 'odmien drugi opis bazy');
-  assert.equal(env.clock.activeCount(), 1, 'single timer for current active request');
+  assert.equal(env.clock.activeCount(), 2, 'active request timer and pacing gate timer');
 
   // Finish second without keywords line; next game line must pass through untouched
   const secondLines = blockLines(FORMS_A, { keywordsLine: false }).slice(0, 7); // header + 6 cases
@@ -118,7 +120,9 @@ test('silent background learner sends one odmien at a time with echo false, hide
   assert.equal(cache.has('drugi opis bazy'), true);
   const gameLine = makeLine('Alabaster mowi: zwykla kwestia');
   assert.equal(learner.handleLine(gameLine), gameLine, 'game line immediately after cases passes untouched');
-  assert.equal(env.clock.activeCount(), 0);
+  assert.equal(env.clock.activeCount(), 1, 'only pacing gate timer remains after cases committed');
+  env.clock.advance(1100);
+  assert.equal(env.clock.activeCount(), 0, 'pacing gate clears once idle');
   assert.equal(env.sent.length, 2);
   learner.destroy();
 });
@@ -151,28 +155,31 @@ test('unexpected line inside own block aborts gating immediately and passes line
   const intruder = makeLine('Ktos wszedl na sale i wita sie.');
   assert.equal(learner.handleLine(intruder), intruder, 'foreign line during block never gagged');
   assert.equal(cache.size, 0, 'incomplete block not stored');
-  assert.equal(env.clock.activeCount(), 0, 'timer cleared on abort');
+  assert.equal(env.clock.activeCount(), 1, 'active timeout timer cleared on abort; only pacing gate timer remains');
 
   for (const text of lines.slice(2)) {
     const l = makeLine(text);
     assert.equal(learner.handleLine(l), l, 'after abort subsequent lines all pass through');
   }
   learner.destroy();
+  assert.equal(env.clock.activeCount(), 0, 'destroy clears pacing timer and any retry timers');
 });
 
-test('timeout clears active, stores nothing and never re-sends same failed query automatically', async () => {
+test('timeout clears active timeout timer, stores nothing and schedules at most one paced retry per session budget', async () => {
   const { createOdmianaCache, createOdmianaLearner } = await getCacheMod();
   const env = makeLearnerEnv();
   const cache = createOdmianaCache(100);
-  const learner = createOdmianaLearner({ ...env, cache, timeoutMs: 3000 });
+  const learner = createOdmianaLearner({ ...env, cache, timeoutMs: 3000, minSendIntervalMs: 1100 });
   learner.enqueueDescriptions(['przemilczany opis']);
   assert.equal(env.sent.length, 1);
   env.clock.advance(3000);
-  assert.equal(env.clock.activeCount(), 0);
+  assert.equal(env.sent.length, 2, 'one bounded retry sent on timeout');
   assert.equal(cache.size, 0);
 
-  learner.enqueueDescriptions(['przemilczany opis']);
-  assert.equal(env.sent.length, 1, 'already attempted query not spammed again');
+  env.clock.advance(3000);
+  env.clock.advance(10000);
+  assert.equal(env.sent.length, 2, 'failed query not retried beyond maxAttempts');
+  assert.equal(env.clock.activeCount(), 0, 'all timers cleaned after budget exhausted');
   learner.destroy();
 });
 
@@ -183,9 +190,12 @@ test('server rejection for own background odmien is hidden and moves to next ite
   const learner = createOdmianaLearner({ ...env, cache });
   learner.enqueueDescriptions(['pierwszy zly cel', 'drugi dobry cel']);
   assert.equal(learner.handleLine(makeLine('Odmien <kto/co>?')), null);
+  assert.equal(env.sent.length, 1, 'next item paced after rejection');
+  env.clock.advance(1100);
   assert.equal(env.sent.length, 2);
   assert.equal(env.sent[1].command, 'odmien drugi dobry cel');
   learner.destroy();
+  assert.equal(env.clock.activeCount(), 0, 'destroy cleans retry and pacing timers');
 
   const manual = makeLine('Odmien <kto/co>?');
   const l2 = createOdmianaLearner({ ...env, cache });
@@ -222,4 +232,99 @@ test('learned multi-word Celownik in RAM cache drives send.ts multi-word szepnij
   const wire = sentGame[0].cmd.slice('szepnij szaremu dziarskiemu czlowiekowi '.length);
   assert.equal(eng.codec.decodePayload(wire, { defaultDialectId: 0 }).text, 'zakodowana wiadomosc');
   learner.destroy();
+});
+
+test('learner sends lowercase odmien queries even for capitalized descriptions (live server rejects uppercase)', async () => {
+  const { createOdmianaCache, createOdmianaLearner } = await getCacheMod();
+  const env = makeLearnerEnv();
+  const cache = createOdmianaCache(100);
+  const learner = createOdmianaLearner({ ...env, cache, minSendIntervalMs: 1100 });
+  learner.enqueueDescriptions(['WielkaPostac', 'Brodaty Bystrooki Mezczyzna']);
+  assert.equal(env.sent.length, 1);
+  assert.equal(env.sent[0].command, 'odmien wielkapostac', 'first query lowercased on wire');
+  learner.destroy();
+
+  const env2 = makeLearnerEnv();
+  const learner2 = createOdmianaLearner({ ...env2, cache: createOdmianaCache(100), minSendIntervalMs: 1100 });
+  learner2.enqueueDescriptions(['Brodaty Bystrooki Mezczyzna']);
+  assert.equal(env2.sent[0].command, 'odmien brodaty bystrooki mezczyzna');
+  learner2.destroy();
+});
+
+test('learner paces next background odmien send by minSendIntervalMs from previous send even on fast completion', async () => {
+  const { createOdmianaCache, createOdmianaLearner } = await getCacheMod();
+  const env = makeLearnerEnv();
+  const cache = createOdmianaCache(100);
+  const learner = createOdmianaLearner({ ...env, cache, minSendIntervalMs: 1100 });
+  learner.enqueueDescriptions(['pierwszy opis', 'drugi opis']);
+  assert.equal(env.sent.length, 1);
+  for (const text of blockLines(FORMS_A)) learner.handleLine(makeLine(text));
+  assert.equal(env.sent.length, 1, 'next query NOT sent synchronously on last line of previous reply');
+  env.clock.advance(1099);
+  assert.equal(env.sent.length, 1, 'still held until full pacing interval');
+  env.clock.advance(1);
+  assert.equal(env.sent.length, 2, 'second query sent once interval elapsed');
+  assert.equal(env.sent[1].command, 'odmien drugi opis');
+  learner.destroy();
+  env.clock.advance(10000);
+});
+
+test('learner retries transient non-protocol reply once with pacing instead of permanent session ban', async () => {
+  const { createOdmianaCache, createOdmianaLearner } = await getCacheMod();
+  const env = makeLearnerEnv();
+  const cache = createOdmianaCache(100);
+  const learner = createOdmianaLearner({ ...env, cache, timeoutMs: 3000, minSendIntervalMs: 1100 });
+  learner.enqueueDescriptions(['fraza testowa']);
+  assert.equal(env.sent.length, 1);
+  const serverLine = makeLine('Slucham?');
+  const out = learner.handleLine(serverLine);
+  assert.equal(out, serverLine, 'generic line is never swallowed');
+  assert.equal(env.sent.length, 1, 'retry paced, not immediate');
+  env.clock.advance(1100);
+  assert.equal(env.sent.length, 2, 'one bounded retry is sent after pacing interval');
+  assert.equal(env.sent[1].command, 'odmien fraza testowa');
+  for (const text of blockLines(FORMS_A)) learner.handleLine(makeLine(text));
+  assert.equal(cache.has('fraza testowa'), true, 'retry learned phrase into cache');
+  learner.destroy();
+});
+
+test('learner caps total attempts at default 2 on repeated timeouts and clears all timers afterwards', async () => {
+  const { createOdmianaCache, createOdmianaLearner } = await getCacheMod();
+  const env = makeLearnerEnv();
+  const cache = createOdmianaCache(100);
+  const learner = createOdmianaLearner({ ...env, cache, timeoutMs: 3000, minSendIntervalMs: 1100 });
+  learner.enqueueDescriptions(['cicha fraza']);
+  assert.equal(env.sent.length, 1);
+  env.clock.advance(3000);
+  assert.equal(env.sent.length, 2, 'single retry sent after timeout (interval already elapsed)');
+  env.clock.advance(3000);
+  assert.equal(cache.size, 0);
+  env.clock.advance(30000);
+  assert.equal(env.sent.length, 2, 'no further attempts after default maxAttempts=2');
+  assert.equal(env.clock.activeCount(), 0, 'no leftover timers after final failure');
+  learner.enqueueDescriptions(['cicha fraza']);
+  env.clock.advance(10000);
+  assert.equal(env.sent.length, 2, 'session attempt cap respected on re-enqueue');
+  learner.destroy();
+});
+
+test('learner failure puts retry at back of queue so untried items go first and sends are paced', async () => {
+  const { createOdmianaCache, createOdmianaLearner } = await getCacheMod();
+  const env = makeLearnerEnv();
+  const cache = createOdmianaCache(100);
+  const learner = createOdmianaLearner({ ...env, cache, timeoutMs: 3000, minSendIntervalMs: 1100, maxAttempts: 2 });
+  learner.enqueueDescriptions(['pierwsza fraza', 'druga fraza']);
+  assert.equal(env.sent.length, 1);
+  env.clock.advance(305);
+  assert.equal(learner.handleLine(makeLine('Odmien <kto/co>?')), null);
+  assert.equal(env.sent.length, 1, 'next send waits for pace interval');
+  env.clock.advance(1100 - 305);
+  assert.equal(env.sent.length, 2);
+  assert.equal(env.sent[1].command, 'odmien druga fraza', 'untried item goes before failed retry');
+  for (const text of blockLines(FORMS_A)) learner.handleLine(makeLine(text));
+  env.clock.advance(1100);
+  assert.equal(env.sent.length, 3);
+  assert.equal(env.sent[2].command, 'odmien pierwsza fraza', 'failed phrase retried after other items');
+  learner.destroy();
+  env.clock.advance(10000);
 });

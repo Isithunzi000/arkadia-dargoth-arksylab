@@ -1,17 +1,23 @@
 # ArkSylab dla klienta Dargoth
 
-Wersja wtyczki: **1.0.0** · Biblioteka kodera: `arksylab-js` **1.1.2** (dołączona lokalnie w `vendor/` z przypiętego tagu `v1.1.2`) · Licencja wtyczki: **AGPL-3.0** (dołączona biblioteka: **MIT**, patrz `THIRD-PARTY-NOTICES.md`).
+Wersja wtyczki: **1.0.1** · Biblioteka kodera: `arksylab-js` **1.1.2** (dołączona lokalnie w `vendor/` z przypiętego tagu `v1.1.2`) · Licencja wtyczki: **AGPL-3.0** (dołączona biblioteka: **MIT**, patrz `THIRD-PARTY-NOTICES.md`).
 
 ArkSylab zamienia wypowiedź postaci na sylaby wyglądające jak mowa (kamuflaż sylabowy) i odkodowuje takie wypowiedzi z powrotem na tekst u ciebie na ekranie, podmieniając sam fragment po dwukropku. Zasady kodowania pochodzą z biblioteki `arksylab-js` — wtyczka jest tylko cienkim opakowaniem tej biblioteki dla klienta Dargoth.
 
 ## Instalacja i aktualizacja
 
-Masz dwa równoważne sposoby instalacji z GitHub Release `ArkSylab v1.0.0` na repozytorium `Isithunzi000/arkadia-dargoth-arksylab`:
+Z GitHub Release `ArkSylab v1.0.1` na repozytorium `Isithunzi000/arkadia-dargoth-arksylab` pobierasz jeden z dwóch załączników:
 
-1. **Jeden plik z adresu URL (zalecane przy aktualizacjach):** załaduj z URL do załącznika `arksylab-dargoth-1.0.0.js` (np. z zakładki Release na GitHub albo po własnych sposobach udostępnienia pliku). Pojedynczy plik ESM zawiera już całą bibliotekę i nie wymaga internetu do bibliotek zewnętrznych. Po podmianie adresu URL lub pliku użyj komendy klienta `/reload-plugins` albo przeładuj stronę klienta.
-2. **Import paczki ZIP w edytorze pluginów klienta:** pobierz załącznik `arksylab-dargoth-1.0.0.zip` i wybierz import ZIP w edytorze pluginów Dargoth. Archiwum ma `plugin.json` w korzeniu (płaska struktura), `entryPoint` to `index.ts`, a wszystkie źródła w `src/` i `vendor/` są dołączone.
+1. **Import paczki ZIP (zalecany, sprawdzony na żywo w kliencie Dargoth):** pobierz załącznik `arksylab-dargoth-1.0.1.zip`, otwórz menu **⋯** przy polu komend (elipsa na końcu paska linii komend), wybierz **Wtyczki** i użyj importu ZIP. Archiwum ma `plugin.json` w korzeniu (płaska struktura), `entryPoint` to `index.ts`, a wszystkie źródła w `src/` i `vendor/` są dołączone. Klient sam kompiluje paczkę i uruchamia ją lokalnie.
+2. **Jeden skompilowany plik `arksylab-dargoth-1.0.1.js`:** pobierz plik z załączników wydania i dodaj go jako skrypt pluginu w edytorze/wtyczkach klienta (kod skompilowanego ESM można też wkleić do nowego wpisu w edytorze — klient ładuje zapisane wtyczki przez adres `blob:` z odpowiednim typem MIME). Plik nie wymaga pobierania bibliotek z internetu.
 
-**Ważne przy ponownym imporcie ZIP:** importer ZIP w kliencie nadaje nowemu wpisowi identyfikator na podstawie czasu importu. Ponowne zaimportowanie tego samego archiwum ZIP tworzy więc **nowy wpis** w edytorze (z nowym ID), zamiast podmienić stary. Przy aktualizacji przez ZIP najpierw usuń poprzedni wpis tej wtyczki z edytora (albo zastąp ręcznie), żeby nie uruchomić dwóch kopii naraz.
+**Ważne — czego NIE robić z bezpośrednim linkiem do `.js` z GitHub Release:**
+- **Bezpośredni adres załącznika `.js` z `https://github.com/.../releases/download/...js` NIE działa jako adres URL ESM** w polu adresu wtyczki ani w parametrze `?add-script=`. GitHub odpowiada przekierowaniem `302` bez nagłówka `Access-Control-Allow-Origin` (blokuje CORS), a docelowy serwer plików podaje typ `Content-Type: application/octet-stream`, którego natywny `import()` modułu ES nie akceptuje. Po nieudanym imporcie modułu klient próbuje wstawić plik zwykłym tagiem `<script>` i w konsoli pojawia się błąd `Unexpected token 'export'` (sprawdzone na żywym kliencie).
+- **Załadunek przez URL działa tylko z serwera HTTP, który podaje nagłówek `Access-Control-Allow-Origin` i poprawny typ MIME JavaScript** (np. `text/javascript` albo `application/javascript`). Sam plik `.js` z release jest poprawnym modułem ESM — był ładowany przez `PluginManager` klienta z takiego serwera i działał w grze. Po zmianie adresu URL użyj `/reload-plugins` albo przeładuj stronę.
+
+**Ważne przy ponownym imporcie ZIP i unikaniu dwóch kopii:**
+- Importer ZIP w kliencie nadaje nowemu wpisowi identyfikator na podstawie czasu importu. Ponowne zaimportowanie tego samego archiwum tworzy **nowy wpis** w edytorze (z nowym ID), zamiast podmienić stary. Przy aktualizacji przez ZIP najpierw usuń lub wyłącz poprzedni wpis tej wtyczki w oknie **Wtyczki**.
+- **Nie uruchamiaj równocześnie dwóch kopii wtyczki** (np. wpisu z URL oraz wpisu zaimportowanego z ZIP, albo dwóch importów ZIP). W teście na żywo dwie kopie zarejestrowały razem 4 hooki i 4 triggery; pierwsza zajęła klucz magazynu `arksylab`, druga dostała osobny klucz po swoim ID (więc ich ustawienia się nie mieszały, ale były rozdzielone), a obie odpowiadały na komendy i kolidowały zapytaniami `odmien` w tle.
 
 ## Szybki start
 
@@ -40,10 +46,18 @@ Gracz pisze cel sam, w tym przypadku, który wymaga komenda gry. Wtyczka **nie z
 
 **Jak wtyczka zna frazy z puli i odmiany (bez bazy na dysku):**
 - Pula celów bierze się z opisów (`desc`) istot widocznych na aktualnej lokacji (`api.objects.getObjectsOnLocation()`), ich słów kluczowych z pól `Rozpoznawane nazwy` oraz znanych form przypadków trzymanych w pamięci RAM.
-- Odmiany pobierane są cicho w tle przez `odmien <opis z pokoju>`: wysyłane jedno po drugim z `echo: false` i `preserveCase: true`, bez spamu (dane zdanie/fraza jest próbowane najwyżej raz na sesję postaci; maksymalnie 30 pozycji w oczekującej kolejce naraz).
-- Na ekranie chowane są **wyłącznie dokładne linie własnej, oczekiwanej odpowiedzi** na takie tło zapytanie (nagłówek, kolejne 6 przypadków w sztywnej kolejności `Mianownik` … `Miejscownik` i bezpośrednio po nich linia `Rozpoznawane nazwy:`). Każda inna linia — w tym Twoje własne, ręcznie wpisane `odmien`, mowa graczy i komunikaty gry — **przechodzi bez zmian i bez chowania**. Gdy tło zapytanie nie dostanie poprawnej odpowiedzi w ciągu 3 sekund, automat przestaje chować i przechodzi do następnego.
+- Odmiany pobierane są cicho w tle przez `odmien <opis z pokoju małymi literami>`: wtyczka pomija Twoją własną postać (porównując numer obiektu z GMCP `char.info.object_num`), wysyła zapytania z `echo: false` i `preserveCase: true`, **jedno naraz, z odstępem minimum 1100 ms między kolejnymi wysyłkami** (tło zmierzone na żywo: przy krótszych odstępach serwer odrzuca część zapytań komunikatem `Slucham?`). Fraza, która nie dała odpowiedzi, trafia na koniec kolejki na **najwyżej jedno ponowienie** (maksymalnie 2 próby na frazę w sesji postaci; maksymalnie 30 pozycji w oczekującej kolejce naraz).
+- Na ekranie chowane są **wyłącznie dokładne linie własnej, oczekiwanej odpowiedzi** na tło zapytanie (nagłówek, kolejne 6 przypadków w sztywnej kolejności `Mianownik` … `Miejscownik` i linia `Rozpoznawane nazwy:`), a także konkretna linia odmowy samej komendy `Odmien …`. Każda inna linia — w tym Twoje własne, ręcznie wpisane `odmien`, mowa graczy i komunikaty gry (także `Slucham?`) — **przechodzi bez zmian i bez chowania**. Obca linia przerywa chowanie bieżącego bloku; po nim automat wznawia kolejkę z odstępem. Gdy tło zapytanie nie dostanie poprawnej odpowiedzi w ciągu 3 sekund, automat zamyka blok bez zapisu i planuje ponowienie w ramach limitu prób.
 - Cache odmian żyje **tylko w RAM**: ostatnich **100** różnych użytych wpisów (LRU — najstarsze wypadają). Nic nie trafia do magazynu na dysku. Kluczem wpisu jest znormalizowana fraza zapytania, a nie zwrócone pole `Mianownik` (po poznaniu imienia NPC serwer zwraca już odmianę jego imienia, a stary klucz opisu nadal działa). Cache jest czyszczony przy przełączeniu postaci i przy wyładowaniu wtyczki.
 - **Skróty obiektów:** hook komend działa przed rozwinięciem `@` w kliencie, więc wtyczka sama rozwiązuje `@skrót` ze `shortcut` z pokoju (np. `@1`) na `ob_<num>`. Możesz też wpisać bezpośrednio `ob_<num>` — serwer przyjmuje takie cele dla `szepnij` i `powiedz do` (sprawdzone na serwerze). Linie błędów serwera (`Szepnij komu co?`, `Do kogo chcesz sie odezwac?`) wtyczka nigdy nie chowa.
+
+### Separator `;` w polu komend — ważne ograniczenie klienta
+
+W kliencie Dargoth hooki komend (`commandHooks`) działają na całym wpisanym ciągu **przed podziałem** na `;` i dopiero potem klient dzieli komendę na części. Dlatego:
+
+- **Nie łącz komend `as`/`ash` separatorem `;`** — np. `as powiedz raz; as powiedz dwa` pierwszy hook przechwyci w całości i wypowie jedną zakodowaną wiadomość o treści `raz; as powiedz dwa` (zmierzone na żywo).
+- **Nie łącz komend `/arksylab` separatorem `;`** — np. `/arksylab kolory otwarte #111111; /arksylab kolory reset` zostanie przekazane do pierwszej komendy z `;` doklejonym do argumentu i da błąd.
+- `;` działa normalnie dla zwykłych komend gry bez prefiksu `as`/`ash`/`/arksylab` (np. `powiedz jeden; powiedz dwa`), a pojedyncza komenda `as` umieszczona jako drugi segment po `;` jest przetwarzana osobno przy ponownym wywołaniu hooków.
 
 ### Przysłówki (`[jak]`) — dokładne reguły
 
@@ -98,7 +112,7 @@ Nieznana podkomenda wypisuje krótką wskazówkę `help.short`. Komunikaty pocho
 ### Kolory i okno kolorów
 
 - Domyślne kolory to `#35c4ff` (otwarty) i `#b48cff` (hasłowy), zapisywane osobno dla każdej postaci.
-- Okno „ArkSylab — kolory” otwierasz z menu ⋮ (wpis „Kolory mowy”) albo komendą `/arksylab kolory`. Nigdy nie otwiera się samo przy starcie.
+- Okno „ArkSylab — kolory” otwierasz z menu ⋯ (wpis „Kolory mowy”) albo komendą `/arksylab kolory`. Nigdy nie otwiera się samo przy starcie.
 - Ma dwa natywne pola wyboru koloru i dwa pola hex z dwukierunkową synchronizacją, dwa syntetyczne podglądy linii mowy z markerem oraz przyciski „Przywróć domyślne” i „Zamknij”. Poprawny kod `#rrggbb` zapisuje się od razu; błędny kod blokuje zapis i pokazuje komunikat. Okno używa klas i zmiennych CSS klienta i działa na jasnym i ciemnym motywie.
 
 ### Szerokość ekranu (`szerokosc` / `width`)

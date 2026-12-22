@@ -79,3 +79,19 @@ test('skips node_modules, .git and dist directories and binary non-text files', 
     assert.equal(r.scannedFiles, 1, JSON.stringify(r));
   });
 });
+
+test('default scanner rejects additional session-specific forbidden names without extra options', () => {
+  const names = [
+    String.fromCharCode(122, 101, 100, 97, 114),
+    String.fromCharCode(122, 101, 100, 97, 114, 97),
+    String.fromCharCode(122, 101, 100, 97, 114, 111, 119, 105),
+    String.fromCharCode(118, 105, 114, 110, 105, 107),
+  ];
+  for (let i = 0; i < names.length; i++) {
+    withTempDir(dir => {
+      fs.writeFileSync(path.join(dir, 'sample.txt'), `opis: ${names[i]} i wersja ${names[i].toUpperCase()}`);
+      const r = scanDirectory(dir);
+      assert.equal(r.violations.some(v => v.kind === 'sensitive'), true, `expected sensitive hit for rule index ${i}`);
+    });
+  }
+});

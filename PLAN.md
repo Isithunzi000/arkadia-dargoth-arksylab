@@ -384,3 +384,38 @@ Legenda: RED = lokalny dowód (Node 20 / Node 24), GREEN = pełna bramka lokalna
 - Marketplace i npm **nie zostały dotknięte w żadnym kroku** (ani publikacja, ani sondowanie). Biblioteka `arksylab-js` pozostała zamrożona na `v1.1.2` — zero zmian w jej repo, tagach czy wersji.
 - Tag `v1.0.0` pozostaje przypięty do commitu kodu `b1d712bb7631d5f2ec07f0c8551f8e463a67bb93`. Niniejszy wpis rejestru jest zapisywany osobnym commitem dokumentów na `main` (bez przesuwania tagu); po jego wysyłce sprawdzamy zielone CI na `main`.
 
+
+
+## Etap E12 — poprawki po pierwszych testach na żywo w grze (1.0.0 → 1.0.1)
+
+### Zakres ustalony po sesji na żywym kliencie i serwerze
+Sesja testowa na wdrożonym kliencie Dargoth (Playwright Chromium, logowanie UI, postać testowa rasy `gnom`, krok `d` do tawerny, praca na dwóch obiektach NPC i `przedstaw sie`, bez kierowania wypowiedzi do innych graczy, zakończona komendą `zakoncz` z potwierdzeniem `isSocketOpen() === false`). Szczegóły i zasady zanonimizowane są w `KONTEKST.md` sekcji 7.13.
+
+Wyniki pozytywne 1.0.0 potwierdzone w grze: lokalność `/arksylab` i odmów `as`/`ash` (0 ramek telnetowych do serwera, mierzone na `WebSocket.send` z dekodowaniem Base64), pełne pokrycie nośników i reguły `do` w składni, `szepnij` z celownikiem (także jednowyrazowym i `@`/`ob_`) oraz `powiedz do` z dopełniaczem, poprawne przypadki imienia po `przedstaw sie`, widoczność komunikatów odmowy serwera, `ash` z hasłem i kolor hasłowy, limity bajtowe UTF-8 dokładnie 1241 B i 1214 B oraz odmowy +1 B (0 ramek), kolor segmentu w buforze ANSI po zmianie koloru z okna/palety (`<input type="color">` synchronizowany z hex), okno otwierane i zamykane z menu `⋯` (`data-plugin-menu-entry-id`), 8 dialektów ręcznych i auto, szerokość `auto`/`reset` i ostrzeżenie `external`, autokorekta `opcje autokorekta wylacz`/`wlacz` (`0`/`1` w GMCP), `/reload-plugins` bez duplikatów i z zachowaniem kolorów/dialektu, import ZIP przez prawdziwy worker esbuild-wasm i działanie skompilowanej wtyczki z IndexedDB.
+
+Wykryte usterki podlegające naprawie w E12:
+1. Learner `odmien` w tle wysyłał zapytania z zachowaniem wielkiej litery `desc` (wielkie litery w `desc` własnej postaci i imienia NPC po `przedstaw sie` — serwer odrzuca wielką literę komunikatem `Odmien <kto/co>?`), prefetch zabierał także własną postać, kolejne `odmien` szły bez odstępu wewnątrz callbacku ostatniej linii (serwer odrzucał zbyt gęste zapytania komunikatem `Slucham?` — pomiary: 0–50 ms 1/3 tabel, 150–600 ms 2/3, 1000 ms 3/3), a po nieoczekiwanej linii/timeout wpisywał frazę do trwałej czarnej listy `attemptedKeys` na całą sesję bez ponowienia. Skutek: pełny wielowyrazowy Celownik/Dopełniacz przymiotników nie trafiał do puli i `pickTarget` spadał do pierwszego wyrazu (odmowy serwera `Szepnij komu co?` / `Do kogo chcesz sie odezwac?`).
+2. README podawał instalację przez bezpośredni URL załącznika `.js` z GitHub Release — na żywo `import()` tego URL pada na CORS (brak `Access-Control-Allow-Origin` przy 302 z `github.com`) i typie `application/octet-stream`, po czym klient spada do zwykłego `<script>` i rzuca `Unexpected token 'export'`. Działa za to instalacja ZIP (potwierdzona prawdziwym importem w UI `Wtyczki`) i URL z serwera z CORS oraz `text/javascript`.
+3. README podawał symbol menu `⋮` zamiast rzeczywistego `⋯` i nie opisywał działania separatora `;` (hooki działają przed podziałem — wklejenie `as …; as …` daje jedną wypowiedź z `;` w środku).
+
+### Dowód RED (lokalnie, Node v24.24.0, nigdy przez CI)
+- Stan przed zmianą kodu: commit bazowy `b5b43e51ec21a52d30eb23d3879b4e73120357ee` (na nim baza 116/116 zielona). Dopisano wyłącznie nowe testy do 4 plików testowych, bez ruszania kodu produkcyjnego i README.
+- Komenda: `node --test tests/odmiana_cache.test.mjs tests/lifecycle.test.mjs tests/repo_hygiene.test.mjs tests/docs_consistency.test.mjs` (na PATH `node` v24.24.0).
+- Wynik RED: exit code 1, `tests 26`, `pass 19`, `fail 7` — padły dokładnie 7 nowych testów:
+  1. `README reflects verified live installation constraints, menu ellipsis and semicolon hook order`
+  2. `room prefetch skips self object using GMCP char.info object_num and queries lowercase NPC descriptions`
+  3. `learner sends lowercase odmien queries even for capitalized descriptions (live server rejects uppercase)`
+  4. `learner paces next background odmien send by minSendIntervalMs from previous send even on fast completion`
+  5. `learner retries transient non-protocol reply once with pacing instead of permanent session ban`
+  6. `learner caps total attempts at default 2 on repeated timeouts and clears all timers afterwards`
+  7. `learner failure puts retry at back of queue so untried items go first and sends are paced`
+- Dodatkowy test higieny na domyślne reguły dla tokenów tej sesji przeszedł już na starym skanerze (istniejące reguły podciągów skanera pokrywają już te nazwy własne i ich formy odmienione — potwierdzone kodem i uruchomieniem); zostaje jako test regresyjny.
+
+### GREEN — implementacja i zmienione kontrakty testów
+- `src/odmianaCache.ts` (`createOdmianaLearner`): zapytania wysyłane jako `odmien <klucz znormalizowany małymi literami>`; nowe parametry `minSendIntervalMs` (domyślnie **1100 ms**) i `maxAttempts` (domyślnie **2** próby łącznie na frazę na sesję). Timer `paceTimer` bramkuje wysyłkę: kolejna komenda `odmien` nigdy nie wyjdzie wcześniej niż `minSendIntervalMs` po poprzedniej, nawet jeśli poprzednia zakończyła się błędem lub bardzo szybko. Nieudana fraza trafia na koniec kolejki na jedno ponowienie (najpierw niepróbowane pozycje), zamiast trwałego bana `attemptedKeys`. Po przekroczeniu limitu brak dalszych wysyłek i brak wiszących timerów. Zachowano bezpieczną zasadę: obca/niezgodna linia przerywa chowanie i przechodzi nietknięta (ochrona ręcznego `odmien` gracza przy przeplocie); po 6 przypadkach wpis w cache zostaje nawet bez linii słów kluczowych. `resetForCharacterSwitch()` i `destroy()` sprzątają też `paceTimer` i licznik prób.
+- `index.ts` (`prefetchRoomOdmiana`): pomija własną postać przez porównanie `o.num` z `api.gmcp.get()?.char?.info?.object_num` (bezpieczne przy braku `gmcp` w atrapach).
+- Cztery istniejące testy w `tests/odmiana_cache.test.mjs` aktualizowano świadomie do nowego, pożądanego kontraktu (odstęp wysyłki i limit ponowień zamiast natychmiastowej wysyłki kolejnego zapytania / zakazu ponowień). Pozostałe testy bez zmian kontraktu.
+- `README.md`: poprawiona instalacja (ZIP w menu `⋯` → `Wtyczki` jako zalecany; wyraźne ostrzeżenie przed bezpośrednim URL `.js` z GitHub Release z podaniem przyczyn CORS i `application/octet-stream` i wymagań dla URL ESM; import pojedynczego `.js` do edytora), symbol menu `⋯`, ostrzeżenie przed dwiema kopiami równocześnie i o separatorze `;`, opis nowego tempa i ponowień learnera. Bez słowa zakazanego skanerem dokumentacji.
+- Wersja `1.0.1` podniesiona w `plugin.json` (oba pola), `package.json`, `package-lock.json`, `index.ts` (`PLUGIN_VERSION`), asercje wersji w testach i README.
+- Wynik GREEN lokalnie (Node v24.24.0): `npm test` **124/124 pass, 0 fail**, `npm run typecheck` (`tsc --noEmit`) 0 błędów, `python3 scripts/vendor_library.py --verify-only` `{"verified": 12}`.
+- Deterministyczna budowa release w dwóch czystych katalogach (`ARKSYLAB_DIST_DIR`): `.js` i `.zip` identyczne bajt w bajt, ZIP 28 posortowanych płaskich wpisów. Skan higieny `node scripts/check_hygiene.mjs .` — 0 naruszeń; komunikat commita zatwierdzony przez `scripts/lint_commit_msg.mjs`.

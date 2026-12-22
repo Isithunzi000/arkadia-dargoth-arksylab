@@ -64,6 +64,8 @@ export interface OdmianaLearnerDeps {
   cache: OdmianaCache;
   clock?: ClockLike;
   timeoutMs?: number;
+  minSendIntervalMs?: number;
+  maxAttempts?: number;
 }
 
 interface ActiveBlock {
@@ -88,12 +90,21 @@ export function createOdmianaLearner(deps: OdmianaLearnerDeps) {
   const cache = deps.cache;
   const clock = deps.clock ?? defaultClock();
   const timeoutMs = deps.timeoutMs ?? 3000;
+  const minSendIntervalMs =
+    typeof deps.minSendIntervalMs === 'number' && Number.isFinite(deps.minSendIntervalMs) && deps.minSendIntervalMs >= 0
+      ? deps.minSendIntervalMs
+      : 1100;
+  const maxAttempts =
+    Number.isInteger(deps.maxAttempts) && (deps.maxAttempts as number) >= 1
+      ? (deps.maxAttempts as number)
+      : 2;
 
-  const queue: { key: string; desc: string }[] = [];
+  const queue: { key: string }[] = [];
   const queuedKeys = new Set<string>();
-  const attemptedKeys = new Set<string>();
+  const attempts = new Map<string, number>();
   let active: ActiveBlock | null = null;
   let timer: unknown = null;
+  let paceTimer: unknown = null;
   let destroyed = false;
 
   const clearTimer = (): void => {
@@ -103,45 +114,63 @@ export function createOdmianaLearner(deps: OdmianaLearnerDeps) {
     }
   };
 
+  const clearPaceTimer = (): void => {
+    if (paceTimer !== null) {
+      clock.clearTimeout(paceTimer);
+      paceTimer = null;
+    }
+  };
+
   const armTimer = (): void => {
     clearTimer();
     timer = clock.setTimeout(() => {
       timer = null;
       if (destroyed || !active) return;
-      const key = active.key;
-      active = null;
-      attemptedKeys.add(key);
-      queuedKeys.delete(key);
-      pump();
+      failActive(true);
     }, timeoutMs);
   };
 
-  const closeActiveWithoutCommit = (markAttempted: boolean): void => {
+  function failActive(requeueOnFailure: boolean): void {
+    if (!active) return;
+    const key = active.key;
+    active = null;
     clearTimer();
-    if (active) {
-      const key = active.key;
-      active = null;
-      queuedKeys.delete(key);
-      if (markAttempted) attemptedKeys.add(key);
+    queuedKeys.delete(key);
+    if (
+      requeueOnFailure &&
+      !destroyed &&
+      !cache.has(key) &&
+      (attempts.get(key) ?? 0) < maxAttempts &&
+      !queuedKeys.has(key)
+    ) {
+      queue.push({ key });
+      queuedKeys.add(key);
     }
-  };
+    pump();
+  }
 
   function pump(): void {
-    if (destroyed || active !== null) return;
+    if (destroyed || active !== null || paceTimer !== null) return;
     while (queue.length > 0) {
       const next = queue.shift()!;
       queuedKeys.delete(next.key);
-      if (cache.has(next.key) || attemptedKeys.has(next.key)) continue;
-      attemptedKeys.add(next.key);
+      const done = attempts.get(next.key) ?? 0;
+      if (cache.has(next.key) || done >= maxAttempts) continue;
+      attempts.set(next.key, done + 1);
       active = { key: next.key, phase: -1, cases: {} };
+      // One pace gate from send to send: next item can only be sent after interval.
+      paceTimer = clock.setTimeout(() => {
+        paceTimer = null;
+        pump();
+      }, minSendIntervalMs);
       try {
-        void Promise.resolve(deps.api.command.send(`odmien ${next.desc}`, false, { preserveCase: true })).catch(() => {});
+        void Promise.resolve(deps.api.command.send(`odmien ${next.key}`, false, { preserveCase: true })).catch(() => {});
+        armTimer();
+        return;
       } catch {
         active = null;
-        continue;
+        return;
       }
-      armTimer();
-      return;
     }
   }
 
@@ -151,11 +180,10 @@ export function createOdmianaLearner(deps: OdmianaLearnerDeps) {
       if (destroyed || !Array.isArray(descs)) return;
       for (const raw of descs) {
         if (typeof raw !== 'string') continue;
-        const desc = raw.trim();
-        const key = normalizeOdmianaKey(desc);
-        if (!desc || queue.length >= 30) continue;
-        if (cache.has(key) || queuedKeys.has(key) || attemptedKeys.has(key)) continue;
-        queue.push({ key, desc });
+        const key = normalizeOdmianaKey(raw);
+        if (!key || queue.length >= 30) continue;
+        if (cache.has(key) || queuedKeys.has(key) || (attempts.get(key) ?? 0) >= maxAttempts) continue;
+        queue.push({ key });
         queuedKeys.add(key);
       }
       pump();
@@ -171,12 +199,12 @@ export function createOdmianaLearner(deps: OdmianaLearnerDeps) {
           return null;
         }
         if (ERROR_RE.test(text)) {
-          closeActiveWithoutCommit(true);
-          pump();
+          failActive(true);
           return null;
         }
-        closeActiveWithoutCommit(true);
-        pump();
+        // Foreign line (e.g. user's own command output): pass through and stop gating
+        // immediately, then requeue a bounded retry after pacing instead of a session ban.
+        failActive(true);
         return line;
       }
 
@@ -191,21 +219,28 @@ export function createOdmianaLearner(deps: OdmianaLearnerDeps) {
           armTimer();
           return null;
         }
-        closeActiveWithoutCommit(true);
-        pump();
+        if (ERROR_RE.test(text)) {
+          failActive(true);
+          return null;
+        }
+        failActive(true);
         return line;
       }
 
-      // active.phase === 6: optional keywords line right after our 6 cases
+      // active.phase === 6: optional keywords line right after our 6 cases.
       const km = KEYWORDS_RE.exec(text);
       if (km) {
-        const existing = cache.get(active.key);
-        if (existing) cache.set(active.key, { cases: { ...existing.cases }, keywords: parseKeywords(km[1]) });
-        closeActiveWithoutCommit(false);
+        const key = active.key;
+        const existing = cache.get(key);
+        if (existing) cache.set(key, { cases: { ...existing.cases }, keywords: parseKeywords(km[1]) });
+        clearTimer();
+        active = null;
         pump();
         return null;
       }
-      closeActiveWithoutCommit(false);
+      // 6 cases are already committed; keep them and pass next line through.
+      clearTimer();
+      active = null;
       pump();
       return line;
     },
@@ -214,19 +249,22 @@ export function createOdmianaLearner(deps: OdmianaLearnerDeps) {
     },
     resetForCharacterSwitch(): void {
       clearTimer();
+      clearPaceTimer();
       active = null;
       queue.length = 0;
       queuedKeys.clear();
-      attemptedKeys.clear();
+      attempts.clear();
       cache.clear();
     },
     destroy(): void {
       if (destroyed) return;
       destroyed = true;
       clearTimer();
+      clearPaceTimer();
       active = null;
       queue.length = 0;
       queuedKeys.clear();
+      attempts.clear();
       cache.clear();
     },
   };

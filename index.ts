@@ -9,7 +9,7 @@ import { createDialectAutoController, type DialectAutoController } from './src/d
 import { createOdmianaCache, createOdmianaLearner, registerOdmienGagTrigger } from './src/odmianaCache.ts';
 import { createColorsPopup, type ColorsPopup } from './src/colorsPopup.ts';
 
-export const PLUGIN_VERSION = '1.0.0';
+export const PLUGIN_VERSION = '1.0.1';
 export const stableId = 'arksylab';
 
 interface InstanceHandle {
@@ -84,7 +84,14 @@ function createInstance(api: PluginApi): InstanceHandle {
   const prefetchRoomOdmiana = (): void => {
     try {
       const objs = api.objects.getObjectsOnLocation() || [];
+      let selfNum: unknown;
+      try {
+        const gmcpData = typeof api.gmcp?.get === 'function' ? api.gmcp.get() : null;
+        selfNum = gmcpData?.char?.info?.object_num;
+      } catch { selfNum = undefined; }
+      const hasSelfNum = selfNum !== undefined && selfNum !== null && Number.isFinite(Number(selfNum));
       const descs = objs
+        .filter(o => !(hasSelfNum && o && o.num !== undefined && Number(o.num) === Number(selfNum)))
         .map(o => (o && typeof o.desc === 'string' ? o.desc.trim() : ''))
         .filter(d => d.length > 0);
       if (!descs.length) return;

@@ -168,8 +168,8 @@ test('full plugin init registers all subsystems, is idempotent on repeated init 
 
     const info1 = await mod.init(m.api);
     assert.equal(info1.name, 'ArkSylab');
-    assert.equal(info1.version, '1.0.0');
-    assert.equal(mod.PLUGIN_VERSION, '1.0.0');
+    assert.equal(info1.version, '1.0.1');
+    assert.equal(mod.PLUGIN_VERSION, '1.0.1');
     assert.equal(mod.stableId, 'arksylab');
     const c1 = m.counts();
     assert.ok(c1.triggers >= 2, `speech + odmien triggers registered: ${JSON.stringify(c1)}`);
@@ -304,6 +304,28 @@ test('background odmien lines are hidden in integrated plugin while manual odmie
     assert.equal(manualHeader.text, 'Zamkniety plecak odmienia sie nastepujaco:');
     const manualCase = m.fireLine('  Mianownik: zamkniety plecak,');
     assert.equal(manualCase.gagged, false);
+    await mod.destroy();
+  } finally {
+    try { await mod.destroy(); } catch { /* ignore */ }
+    delete globalThis.client;
+  }
+});
+
+test('room prefetch skips self object using GMCP char.info object_num and queries lowercase NPC descriptions', async () => {
+  const mod = await getPlugin();
+  const m = makeRichApi();
+  globalThis.client = { sendGmcp() {} };
+  m.api.objects.getObjectsOnLocation = () => [
+    { num: 9001, desc: 'WielkaPostac', shortcut: '@' },
+    { num: 202, desc: 'Brodaty Bystrooki Mezczyzna', shortcut: '2' },
+  ];
+  m.api.gmcp.get = () => ({ char: { info: { race: 'gnom', object_num: 9001 } } });
+  try {
+    await mod.init(m.api);
+    m.emitEvent('gmcp.objects.data', {});
+    const odm = m.transport.filter(x => x.startsWith('odmien '));
+    assert.ok(!odm.some(x => x.toLowerCase().startsWith('odmien wielkapostac')), `self must be skipped in prefetch, got: ${JSON.stringify(odm)}`);
+    assert.ok(odm.includes('odmien brodaty bystrooki mezczyzna'), `NPC query sent lowercase, got: ${JSON.stringify(odm)}`);
     await mod.destroy();
   } finally {
     try { await mod.destroy(); } catch { /* ignore */ }

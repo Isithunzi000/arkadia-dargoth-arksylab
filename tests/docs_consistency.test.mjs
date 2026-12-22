@@ -49,3 +49,12 @@ test('README contains mandatory security warnings and zero marketplace or privat
   assert.ok(!lower.includes('marketplace'), 'README must not advertise or discuss marketplace distribution');
   assert.ok(!lower.includes('arkadia-package-publish'));
 });
+
+test('README reflects verified live installation constraints, menu ellipsis and semicolon hook order', () => {
+  const readme = readReadme();
+  assert.ok(readme.includes('⋯'), 'README names the real menu symbol ⋯');
+  assert.ok(!readme.includes('⋮'), 'README does not claim wrong vertical ellipsis menu symbol');
+  assert.ok(readme.includes('application/octet-stream'), 'README documents non-JS MIME of GitHub release asset URL');
+  assert.ok(readme.includes('Access-Control-Allow-Origin'), 'README states CORS header required for ESM URL install');
+  assert.ok(/przed (?:podziałem|dzieleniem)/.test(readme), 'README explains command hooks run before semicolon splitting');
+});

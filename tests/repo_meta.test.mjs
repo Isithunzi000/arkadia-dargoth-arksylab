@@ -16,8 +16,8 @@ test('plugin.json has canonical entryPoint, version and dual licenses', () => {
   const manifest = readJson('plugin.json');
   assert.equal(manifest.name, 'ArkSylab');
   assert.equal(manifest.entryPoint, 'index.ts');
-  assert.equal(manifest.version, '1.0.0');
-  assert.equal(manifest.metadata?.version, '1.0.0');
+  assert.equal(manifest.version, '1.0.1');
+  assert.equal(manifest.metadata?.version, '1.0.1');
   assert.equal(manifest.metadata?.name, 'ArkSylab');
   const licenses = manifest.licenses || [];
   assert.ok(licenses.some(l => l.license === 'AGPL-3.0'), 'plugin AGPL-3.0 license entry');
@@ -28,7 +28,7 @@ test('package.json is private ESM with zero runtime dependencies and pinned exac
   const pkg = readJson('package.json');
   assert.equal(pkg.private, true);
   assert.equal(pkg.type, 'module');
-  assert.equal(pkg.version, '1.0.0');
+  assert.equal(pkg.version, '1.0.1');
   assert.deepEqual(pkg.dependencies ?? {}, {});
   assert.equal(pkg.scripts.types, 'arkadia-plugin types');
   assert.equal(pkg.scripts.typecheck, 'tsc --noEmit');
@@ -70,7 +70,7 @@ test('build script bundles a single ESM file importable in Node with consistent 
     const text = fs.readFileSync(outFile, 'utf8');
     assert.ok(text.length > 100);
     const mod = await import(pathToFileURL(outFile).href);
-    assert.equal(mod.PLUGIN_VERSION, '1.0.0');
+    assert.equal(mod.PLUGIN_VERSION, '1.0.1');
     assert.equal(typeof mod.init, 'function');
     assert.equal(typeof mod.destroy, 'function');
     assert.equal(mod.PLUGIN_VERSION, readJson('plugin.json').version);
