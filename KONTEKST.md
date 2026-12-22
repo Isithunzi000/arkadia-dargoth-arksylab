@@ -296,6 +296,15 @@ Zweryfikowane w kodzie `width.js` 1.1.2 (nie z pamięci):
 - W `colorsPopup.ts` globalny `document` pobierany jest **leniwie wewnątrz `buildDom()`** — dzięki temu `init`/`destroy` wtyczki działają w Node bez DOM (testowane w Node 24), a przeglądarka buduje prawdziwe węzły DOM przy otwarciu.
 - Artefakty wydania (`npm run build:release` → `scripts/build_release.mjs` + `scripts/build_zip.py`): `dist/arksylab-dargoth-1.0.0.js` (bundel ESM `es2020` bez żadnych importów zewnętrznych — test importuje go w izolowanym katalogu poza `node_modules`) i deterministyczny `dist/arksylab-dargoth-1.0.0.zip` (28 płaskich wpisów w korzeniu: 6 plików root `LICENSE`, `README.md`, `THIRD-PARTY-NOTICES.md`, `index.ts`, `plugin.json`, `tsconfig.json` + 10 `src/*.ts` + 12 `vendor/**/*.js`, stałe `date_time` 1980-01-01, `external_attr` `0o100644 << 16`, posortowane wpisy, `ZIP_DEFLATED` level 9, zapis atomowy). SHA-256 lokalnie z E10 (przed tagowaniem w E11 zbudowane i sprawdzone ponownie na finalnym HEAD): zip `346bb0396e536ecc462d7751c572c64aedb05656c43adc8b99cb73181cb7af82` (`65422` B), js `f4f6efe96a20b931085da19831df625f62781a700bd46b4579a9764eb5ca7f33` (`106501` B).
 
+## 7.12 Wydanie 1.0.0 — stan końcowy potwierdzony przez API i pobranie publiczne (2026-12-22)
+
+- **GitHub Release `ArkSylab v1.0.0` opublikowany:** `https://github.com/Isithunzi000/arkadia-dargoth-arksylab/releases/tag/v1.0.0` (ID `493100134`, `draft: false`, `prerelease: false`). Tag `v1.0.0` to tag adnotowany (obiekt tagu `25059dcc183936bbf1e9a72dd33ef834d0294666`) wskazujący commit kodu **`b1d712bb7631d5f2ec07f0c8551f8e463a67bb93`**. Tag nie został przesuwany; późniejsze commity na `main` zapisują wyłącznie rejestr wydania w dokumentach.
+- Załączniki zweryfikowane publicznym pobraniem (bez nagłówka autoryzacji, SHA-256 zgodny co do bajtu z lokalną budową z commita tagu i z polem `digest` API):
+  - `arksylab-dargoth-1.0.0.zip` — **65422 B**, SHA-256 `346bb0396e536ecc462d7751c572c64aedb05656c43adc8b99cb73181cb7af82`,
+  - `arksylab-dargoth-1.0.0.js` — **106501 B**, SHA-256 `f4f6efe96a20b931085da19831df625f62781a700bd46b4579a9764eb5ca7f33`.
+- Audyt przed tagowaniem wykonany na czystej kopii z `npm ci` na Node 24: `vendor:check` (`12`), `typecheck` 0, `build` i `build:release` (dwie budowy identyczne bajtowo), testy **116/116 pass**, skan higieny **0 naruszeń**; wszystkie 13 wcześniejszych komunikatów commitów na `main` przeszło lokalny linter. CI na commicie kodu `b1d712bb` miało `success` (`unit (24.x)`).
+- **Marketplace i npm nietknięte:** zero kontaktu z `arkadia-package-publish`, API katalogu i rejestrem npm. Repozytorium `arksylab-js` pozostaje nietknięte na `v1.1.2`.
+
 ## 8. Wzorce życia z repo biblioteki (`arksylab-js` 1.1.2 — tylko odczyt API)
 
 - `COMMAND_NAMES.pl` w 1.1.2 ma już `dialect: 'dialekt'`; `matchCommand(key, token)` rozpoznaje angielskie i polskie nazwy bez względu na wielkość liter.
