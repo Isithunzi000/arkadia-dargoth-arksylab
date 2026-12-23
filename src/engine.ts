@@ -1,4 +1,4 @@
-// Typed boundary over vendored arksylab-js 1.1.2 (pure functions, no I/O).
+// Typed boundary over vendored arksylab-js 1.2.0 (pure functions, no I/O).
 // Only this file imports from vendor/; the rest of the plugin imports engine.
 import * as vendor from '../vendor/index.js';
 
@@ -59,6 +59,7 @@ export interface CodecApi {
   encodeForSend(text: string, opts: { mode: 'open' | 'keyed'; dialectId?: number; key?: Uint8Array | null }): EncodedResult;
   decodePayload(payload: string, opts?: { key?: Uint8Array | null; defaultDialectId?: number }): { text: string; mode: 'open' | 'keyed'; dialectId: number; skipTokens: number } | null;
   processLine(line: string, opts?: { key?: Uint8Array | null; defaultDialectId?: number }): ProcessLineResult;
+  buildSpeechMarker(mode: 'open' | 'keyed', dialectId: number | undefined): string;
 }
 
 export interface CheckSendArgs {
@@ -90,6 +91,7 @@ export type ColorsAction =
   | { action: 'error'; code: string; token?: string; color?: string };
 
 export type WidthCommandAction = { action: 'status' | 'auto' | 'reset' } | { action: 'error'; code: string; token: string };
+export type EchoAction = { action: 'status' } | { action: 'set'; enabled: boolean } | { action: 'error'; code: string; token: string };
 
 export type WidthEffect = {
   type: 'persist' | 'send-command' | 'gmcp-request' | 'notify';
@@ -131,6 +133,8 @@ export interface EngineExports {
   buildSendLine(args: BuildSendLineArgs): string;
   parseColorsArgs(tokens: string[]): ColorsAction;
   parseWidthArgs(tokens: string[]): WidthCommandAction;
+  parseEchoArgs(tokens: string[]): EchoAction;
+  buildSpeechMarker(profile: ArkadiaProfile, mode: 'open' | 'keyed', dialectId: number | undefined, tables: SyllableTables | undefined): string;
   matchCommand(key: string, token: string): boolean;
   commandName(key: string, locale?: string): string;
   COMMAND_NAMES: Record<string, Record<string, string>>;

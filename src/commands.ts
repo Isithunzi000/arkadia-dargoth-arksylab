@@ -5,7 +5,7 @@ import type { PluginApi } from '@arkadia/plugin-types';
 export interface CommandDeps {
   api: Pick<PluginApi, 'output'>;
   state: Pick<CharacterState,
-    'passStateLabel' | 'colors' | 'dialectName' | 'dialectMode' |
+    'passStateLabel' | 'colors' | 'echo' | 'setEcho' | 'dialectName' | 'dialectMode' |
     'setPassphrase' | 'resetPassphrase' | 'setColor' | 'resetColors' | 'setDialectManual'>;
   profile?: ArkadiaProfile;
   openColors: (scope?: 'open' | 'keyed') => void;
@@ -112,6 +112,17 @@ export function runPluginCommand(argsText: string, deps: CommandDeps): void {
     return;
   }
 
+  if (sub && engine.matchCommand('echo', sub)) {
+    const action = engine.parseEchoArgs(tokens.slice(1));
+    if (action.action === 'error') {
+      deps.api.output.print(tr('error.unknownEchoArg', { token: action.token }));
+      return;
+    }
+    if (action.action === 'set') state.setEcho(action.enabled);
+    deps.api.output.print(tr('echo.status', { state: state.echo ? 'on' : 'off' }));
+    return;
+  }
+
   if (sub && engine.matchCommand('status', sub)) {
     const dialectLabel = deps.getDialectStatusLabel ? deps.getDialectStatusLabel() : state.dialectName;
     deps.api.output.print(tr('status.line', {
@@ -121,6 +132,7 @@ export function runPluginCommand(argsText: string, deps: CommandDeps): void {
       keyed: state.colors.keyed,
     }));
     if (profile.widthControl) deps.widthCommand('status');
+    deps.api.output.print(tr('echo.status', { state: state.echo ? 'on' : 'off' }));
     return;
   }
 

@@ -7,6 +7,7 @@ export interface SpeechLineBuffer {
   readonly text: string;
   readonly length: number;
   replace(range: [number, number], text: string, style?: unknown): unknown;
+  insert(index: number, text: string, style?: unknown): unknown;
 }
 
 export interface SpeechDeps {
@@ -16,6 +17,7 @@ export interface SpeechDeps {
   getKey: () => Uint8Array | null;
   getDialectId: () => number;
   getColors: () => { open: string; keyed: string };
+  getEcho?: () => boolean;
   processLineFn?: (line: string, opts: { key?: Uint8Array | null; defaultDialectId?: number }) => ProcessLineResult;
 }
 
@@ -35,13 +37,19 @@ export function rewriteSpeechLine<T extends SpeechLineBuffer>(line: T, deps: Spe
     const start = text.length - m.payload.length;
     if (start < 0 || start > line.length) return line;
 
-    const marker = res.mode === 'keyed' ? p.markers.keyed : p.markers.open;
+    const marker = engine.buildSpeechMarker(p, res.mode, res.dialectId, codec.tables);
     const expectedFull = `${text.slice(0, start)}${marker} ${res.content}`;
     if (res.line !== expectedFull || text.slice(start) !== m.payload) return line;
 
     const colors = deps.getColors();
     const hex = res.mode === 'keyed' ? colors.keyed : colors.open;
     line.replace([start, line.length], res.line.slice(start), deps.api.colors.fromHex(hex));
+    // Raw preview (`/arksylab echo on`): prepend the raw server line + newline into the
+    // returned buffer so Delwing renders raw line ABOVE the decoded line (contentSpan
+    // uses whiteSpace: pre-wrap), without racing client.print's deferred buffer.
+    if (deps.getEcho && deps.getEcho() === true) {
+      line.insert(0, `${text}\n`);
+    }
     return line;
   } catch {
     return line;

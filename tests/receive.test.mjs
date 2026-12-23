@@ -21,7 +21,6 @@ function makeBufferLine(fullText, splitAt) {
     get length() { return state.text.length; },
     replace(range, text, style) {
       state.replaceCalls.push({ range: [...range], text, style });
-      // Replace text range across segment list preserving outside parts:
       const [start, end] = range;
       let pos = 0;
       const next = [];
@@ -42,6 +41,14 @@ function makeBufferLine(fullText, splitAt) {
       }
       if (!inserted) next.push({ text, style });
       segments.splice(0, segments.length, ...next.filter(s => s.text.length > 0));
+      return state;
+    },
+    insert(index, insText) {
+      const textNow = state.text;
+      state.insertCalls = state.insertCalls || [];
+      state.insertCalls.push({ index, text: insText });
+      const nextFull = textNow.slice(0, index) + insText + textNow.slice(index);
+      segments.splice(0, segments.length, { text: nextFull, style: { color: 'orig-prefix' } });
       return state;
     },
   };
@@ -108,10 +115,10 @@ test('open speech line replaces only payload range with marker + text and open c
   assert.equal(line.replaceCalls.length, 1);
   const call = line.replaceCalls[0];
   assert.deepEqual(call.range, [prefix.length, prefix.length + enc.wire.length]);
-  assert.equal(call.text, `w ArkSylab: Czesc Alabaster wielkie litery`);
+  assert.equal(call.text, `w ArkSylab dialekt czlowiek: Czesc Alabaster wielkie litery`);
   assert.deepEqual(call.style, { foreground: { space: 'hex', color: '#35c4ff' } });
   assert.deepEqual(fromHexCalls, ['#35c4ff']);
-  assert.equal(out.text, `Alabaster mowi: w ArkSylab: Czesc Alabaster wielkie litery`);
+  assert.equal(out.text, `Alabaster mowi: w ArkSylab dialekt czlowiek: Czesc Alabaster wielkie litery`);
 });
 
 test('prefix with target phrase and space before colon preserved byte-for-byte, type ignored', async () => {
@@ -126,7 +133,7 @@ test('prefix with target phrase and space before colon preserved byte-for-byte, 
     const cb = recv.createSpeechTriggerCallback(deps);
     const out = cb(line, ['ignored'], type);
     assert.equal(out, line);
-    assert.equal(out.text, `${prefix}w ArkSylab: tajemnicza tresc`);
+    assert.equal(out.text, `${prefix}w ArkSylab dialekt krasnolud: tajemnicza tresc`);
   }
 });
 
@@ -138,7 +145,7 @@ test('autocorrect capitalization and trailing dot decode cleanly', async () => {
   const first = enc.wire[0].toUpperCase() + enc.wire.slice(1) + '.';
   const line = makeBufferLine(`X mowi: ${first}`, 5);
   recv.rewriteSpeechLine(line, deps);
-  assert.equal(line.text, 'X mowi: w ArkSylab: wiadomosc z autokorekta');
+  assert.equal(line.text, 'X mowi: w ArkSylab dialekt gnom: wiadomosc z autokorekta');
 });
 
 test('keyed speech decodes only with matching key and uses keyed marker and color; open still decodes with key set', async () => {
@@ -166,14 +173,14 @@ test('keyed speech decodes only with matching key and uses keyed marker and colo
   const goodKey = makeDeps(eng, { getKey: () => key, getColors: () => colors });
   const l3 = makeBufferLine(`Alabaster szepcze: ${encK.wire}`, 20);
   recv.rewriteSpeechLine(l3, goodKey.deps);
-  assert.equal(l3.text, 'Alabaster szepcze: w ArkSylab (haslo): tajna wiadomosc kluczowa');
+  assert.equal(l3.text, 'Alabaster szepcze: w ArkSylab dialekt elf (haslo): tajna wiadomosc kluczowa');
   assert.deepEqual(goodKey.fromHexCalls, ['#b48cff']);
 
   // open frame while player key is present -> still decoded (decodeFrame ignores key for open)
   const encO = eng.codec.encodeForSend('jawna mimo klucza', { mode: 'open', dialectId: 1 });
   const l4 = makeBufferLine(`X mowi: ${encO.wire}`, 7);
   recv.rewriteSpeechLine(l4, goodKey.deps);
-  assert.equal(l4.text, 'X mowi: w ArkSylab: jawna mimo klucza');
+  assert.equal(l4.text, 'X mowi: w ArkSylab dialekt elf: jawna mimo klucza');
 });
 
 test('payload leading adverb token skipped by library scan is replaced cleanly within payload span', async () => {
@@ -184,7 +191,7 @@ test('payload leading adverb token skipped by library scan is replaced cleanly w
   const line = makeBufferLine(`Alabaster mowi: wesolo ${enc.wire}`, 16);
   const prefix = 'Alabaster mowi: ';
   recv.rewriteSpeechLine(line, deps);
-  assert.equal(line.text, `${prefix}w ArkSylab: po przyslowku w srodku`);
+  assert.equal(line.text, `${prefix}w ArkSylab dialekt czlowiek: po przyslowku w srodku`);
   assert.equal(line.replaceCalls[0].range[0], prefix.length);
 });
 
@@ -197,7 +204,7 @@ test('untrusted decoded HTML payload is inserted only as plain text and no HTML 
   const prefix = 'X mowi: ';
   const line = makeBufferLine(prefix + enc.wire, prefix.length);
   recv.rewriteSpeechLine(line, deps);
-  assert.equal(line.text, `${prefix}w ArkSylab: ${evil}`);
+  assert.equal(line.text, `${prefix}w ArkSylab dialekt czlowiek: ${evil}`);
 
   const src = fs.readFileSync(path.join(root, 'src/receive.ts'), 'utf8');
   for (const forbidden of ['innerHTML', 'outerHTML', 'insertAdjacentHTML', 'eval(']) {

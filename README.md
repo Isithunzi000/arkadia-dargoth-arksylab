@@ -5,13 +5,13 @@ Kamuflaż mowy w sylaby dla klienta Dargoth w grze Arkadia. Wtyczka zamienia Two
 - `as` — tryb otwarty: kamuflaż bez hasła. Odczyta go każdy, kto ma wtyczkę.
 - `ash` — tryb z hasłem: szyfrowany. Odczyta go tylko osoba ze wspólnym hasłem.
 
-Osoby bez wtyczki widzą w grze same sylaby przy obu trybach. Ustawienia są zapisywane osobno dla każdej postaci. Wersja: **1.0.7**.
+Osoby bez wtyczki widzą w grze same sylaby przy obu trybach. Ustawienia są zapisywane osobno dla każdej postaci. Wersja: **1.0.8**.
 
 ## Instalacja
 
 ### Z paczki ZIP
 
-1. Pobierz [arksylab-dargoth-1.0.7.zip](https://github.com/Isithunzi000/arkadia-dargoth-arksylab/releases/latest/download/arksylab-dargoth-1.0.7.zip).
+1. Pobierz [arksylab-dargoth-1.0.8.zip](https://github.com/Isithunzi000/arkadia-dargoth-arksylab/releases/latest/download/arksylab-dargoth-1.0.8.zip).
 2. W kliencie: menu `⋯` → **Wtyczki** → **Dodaj plugin** → **Importuj ZIP** → wskaż pobrany plik.
 3. Zrestartuj klienta.
 
@@ -44,7 +44,7 @@ Przykłady:
 - **Odmowy lokalne** (nic nie idzie do gry):
   - nośniki z odbiorcą bez odbiorcy lub bez treści, znak `;` lub `#` w odbiorcy: `Nie rozpoznano odbiorcy lub brak treści wiadomości — nic nie wysłano.`;
   - `powiedz` w powietrze, `krzyknij` lub `pkrzyknij` bez treści, znak `;` lub `#` w przysłówku oraz samo `as` lub `ash` bez dalszego tekstu: `Brak treści wiadomości — nic nie wysłano.`.
-- **Odbiór na ekranie:** sylaby zastępuje `w ArkSylab:` (otwarte) lub `w ArkSylab (haslo):` (hasłowe) i tekst w kolorze. Początek linii z nazwą mówiącego zostaje bez zmian. Tryb widać po napisie, nie tylko po kolorze.
+- **Odbiór na ekranie:** sylaby zastępuje marker z dialektem `w ArkSylab dialekt <nazwa>:` (otwarte) lub `w ArkSylab dialekt <nazwa> (haslo):` (hasłowe) i tekst w kolorze. Początek linii zostaje bez zmian. Tryb widać po napisie, nie tylko po kolorze.
 - **Brak właściwego hasła i zwykła mowa:** linia hasłowa bez hasła lub ze złym hasłem zostaje surowymi sylabami bez znacznika. Zwykła mowa też przechodzi bez zmian. Odczytany tekst pokazuje się jako zwykły tekst, nie jako kod strony. Autokorekta gry (wielka litera i kropka na końcu) nie przeszkadza.
 - **Średnik `;`:** nie łącz komend `as`/`ash` ani `/arksylab` średnikiem w jednej linii. Przy `as powiedz jeden; as powiedz dwa` wtyczka zapisze w pierwszej wypowiedzi całą resztę `jeden; as powiedz dwa`. Wpisuj je po jednej. Zwykłe komendy gry działają ze średnikiem normalnie. Średnik w treści jest bezpieczny do kodowania, ale nie używaj `;` ani `#` w odbiorcy ani w przysłówku — wtyczka odrzuci wtedy taką wypowiedź lokalnie.
 
@@ -61,6 +61,7 @@ Polecenia z tabeli wpisuj z prefiksem `/arksylab`. Są lokalne — nie trafiają
 | Okno jednego koloru | `kolory otwarte` lub `kolory haslowe` |
 | Kolor kodem i powrót do domyślnych | `kolory otwarte #35c4ff` lub `kolory haslowe #b48cff`, potem `reset` |
 | Szerokość ekranu | `szerokosc`, `szerokosc auto` lub `szerokosc reset` |
+| Podgląd surowej linii z sylabami | `echo`, `echo on` lub `echo off` |
 | Stan wtyczki | `status` |
 | Pomoc | `pomoc` |
 
@@ -68,6 +69,7 @@ Pełna pomoc z grą jest też pod `/arksylab pomoc`.
 
 - **Dialekt:** do ręcznego wyboru masz `czlowiek`, `elf`, `polelf`, `ogr`, `gnom`, `krasnolud`, `halfling`, `mutant`. `auto` dobiera dialekt do rasy postaci (gdy rasa nieznana — na razie `czlowiek` i krótki komunikat). Ręczny wybór zawsze wygrywa z `auto`.
 - **Kolory:** domyślne `#35c4ff` (otwarty) i `#b48cff` (hasłowy). Okno „ArkSylab — kolory” otworzysz też z menu `⋯` pod pozycją „Kolory mowy”. Ma pola wyboru, kody `#rrggbb` i podgląd; poprawny kod zapisuje się od razu.
+- **Podgląd echa (`echo`):** `off` (domyślnie) pokazuje jedną linię odkodowaną. `echo on` pokazuje dla każdej zdekodowanej wypowiedzi dwie linie: surową z sylabami z serwera i pod nią odkodowaną. Niedekodowane linie pojawiają się raz. Własne odbitki wymagają serwerowego `echo +` — ustawienie lokalne nie zmienia opcji gry.
 - **Szerokość ekranu:** szerokość inna niż 0 łamie długie sylaby na kilka linii i psuje ich odczyt. Domyślne `auto` ustawia raz na sesję `opcje szerokosc 0`, pamiętając pierwotną wartość. `szerokosc reset` wyłącza to i przywraca pierwotną szerokość, jeśli była zapisana. Twoich ręcznych zmian szerokości w sesji wtyczka nie cofa, tylko ostrzega o łamaniu linii. Gdy nie odczyta początkowej szerokości, niczego nie zmienia.
 - **Wielowyrazowe odbiorcy:** wtyczka odpytuje w tle grę o odmiany opisów z lokacji i chowa na ekranie tylko pełne odpowiedzi na własne pytania (oraz odmowy samej komendy). Twoje ręczne `odmien` i mowa graczy przechodzą bez zmian. Zapamiętane odmiany żyją tylko na czas sesji.
 

@@ -9,7 +9,7 @@ import { createDialectAutoController, type DialectAutoController } from './src/d
 import { createOdmianaCache, createOdmianaLearner, registerOdmienGagTrigger } from './src/odmianaCache.ts';
 import { createColorsPopup, type ColorsPopup } from './src/colorsPopup.ts';
 
-export const PLUGIN_VERSION = '1.0.7';
+export const PLUGIN_VERSION = '1.0.8';
 const PLUGIN_DESCRIPTION = 'Sylabowy kamuflaż mowy w kliencie Dargoth: tryb otwarty i z hasłem (alias /arksylab pomoc)';
 export const stableId = 'arksylab';
 
@@ -30,6 +30,7 @@ function createInstance(api: PluginApi): InstanceHandle {
     getKey: () => state.getKey(),
     getDialectId: () => state.dialectId,
     getColors: () => state.colors,
+    getEcho: () => state.echo,
   });
   registerOdmienGagTrigger(api, learner);
 
@@ -57,6 +58,8 @@ function createInstance(api: PluginApi): InstanceHandle {
   const commandState = {
     get passStateLabel() { return state.passStateLabel; },
     get colors() { return state.colors; },
+    get echo() { return state.echo; },
+    setEcho: (v: boolean) => state.setEcho(v),
     get dialectName() { return state.dialectName; },
     get dialectMode() { return state.dialectMode; },
     setPassphrase: (v: string) => state.setPassphrase(v),

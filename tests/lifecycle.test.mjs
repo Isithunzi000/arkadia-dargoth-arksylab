@@ -17,6 +17,11 @@ function makeBufferLine(text) {
       this.length = this.text.length;
       return this;
     },
+    insert(index, insertText) {
+      this.text = this.text.slice(0, index) + insertText + this.text.slice(index);
+      this.length = this.text.length;
+      return this;
+    },
   };
 }
 
@@ -168,8 +173,8 @@ test('full plugin init registers all subsystems, is idempotent on repeated init 
 
     const info1 = await mod.init(m.api);
     assert.equal(info1.name, 'ArkSylab');
-    assert.equal(info1.version, '1.0.7');
-    assert.equal(mod.PLUGIN_VERSION, '1.0.7');
+    assert.equal(info1.version, '1.0.8');
+    assert.equal(mod.PLUGIN_VERSION, '1.0.8');
     assert.equal(mod.stableId, 'arksylab');
     const c1 = m.counts();
     assert.ok(c1.triggers >= 2, `speech + odmien triggers registered: ${JSON.stringify(c1)}`);
@@ -225,7 +230,7 @@ test('end-to-end through plugin hooks and triggers: passphrase, open/keyed sends
     const inLine = `Postac mowi: ${openWire}`;
     const rOpen = m.fireLine(inLine, 'other');
     assert.equal(rOpen.gagged, false);
-    assert.equal(rOpen.text, 'Postac mowi: w ArkSylab: żółć świadomie');
+    assert.ok(rOpen.text.startsWith('Postac mowi: w ArkSylab dialekt ') && rOpen.text.endsWith(': żółć świadomie'), rOpen.text);
 
     // Background silent odmien lines are hidden, manual ones pass when idle
     m.emitEvent('gmcp.objects.data', {});
@@ -330,5 +335,42 @@ test('room prefetch skips self object using GMCP char.info object_num and querie
   } finally {
     try { await mod.destroy(); } catch { /* ignore */ }
     delete globalThis.client;
+  }
+});
+
+test('echo on/off przez pelny init pluginu: surowa linia przed odkodowana przy on, jedna linia przy off', async () => {
+  const mod = await getPlugin();
+  const eng = await getEng();
+  const m = makeRichApi();
+  globalThis.client = { sendGmcp(pkg) { m.sentGmcp.push(pkg); } };
+  try {
+    await mod.init(m.api);
+    m.userType('as powiedz proba echa');
+    const sent = m.transport[m.transport.length - 1].trim();
+    const wire = sent.slice(sent.indexOf(' ') + 1);
+    const dec = eng.codec.decodePayload(wire, {});
+    assert.ok(dec && dec.text === 'proba echa');
+
+    m.userType('/arksylab echo');
+    assert.ok(m.printed.some((t) => t.includes('off')));
+
+    m.userType('/arksylab echo on');
+    assert.equal(m.printed.at(-1).includes('on'), true);
+    const rawLine = `Mowisz: ${wire}`;
+    const onRes = m.fireLine(rawLine, 'comm');
+    assert.equal(onRes.gagged, false);
+    assert.ok(onRes.text.startsWith(rawLine + '\nMowisz: w ArkSylab dialekt '), 'surowa linia potem odkodowana: ' + JSON.stringify(onRes.text));
+    assert.ok(onRes.text.endsWith(': proba echa'), 'marker z nazwa dialektu: ' + onRes.text);
+
+    m.userType('/arksylab echo off');
+    const offRes = m.fireLine(rawLine, 'comm');
+    assert.equal(offRes.text.includes('\n'), false, 'przy off brak dodatkowej linii');
+    assert.ok(offRes.text.endsWith(': proba echa'));
+
+    m.switchChar('postaćB');
+    const bRes = m.fireLine(rawLine, 'comm');
+    assert.equal(bRes.text.includes('\n'), false, 'echo jest per postać — B ma domyslne off');
+  } finally {
+    await mod.destroy();
   }
 });

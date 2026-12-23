@@ -6,6 +6,7 @@ export const STORAGE_KEYS = Object.freeze({
   colors: 'colors',
   dialect: 'dialect',
   width: 'width',
+  echo: 'echo',
 });
 
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
@@ -36,6 +37,7 @@ export function createCharacterState(deps: CharacterStateDeps) {
   let passphrase = '';
   let keyCache: Uint8Array | null = null;
   let colors: ColorPair = { ...profile.defaultColors };
+  let echoEnabled = false;
   let dialectMode: 'auto' | 'manual' = 'auto';
   let manualRace: string | null = null;
   let learnedRace: string | null = null;
@@ -76,6 +78,7 @@ export function createCharacterState(deps: CharacterStateDeps) {
 
   function loadFromStorage(): void {
     wipeKey();
+    echoEnabled = store.get<boolean>(STORAGE_KEYS.echo, false) === true;
     const p = store.get(STORAGE_KEYS.passphrase, '');
     passphrase = typeof p === 'string' ? p : '';
 
@@ -112,6 +115,9 @@ export function createCharacterState(deps: CharacterStateDeps) {
     get colors(): ColorPair {
       return { ...colors };
     },
+    get echo(): boolean {
+      return echoEnabled;
+    },
     get dialectMode(): 'auto' | 'manual' {
       return dialectMode;
     },
@@ -131,6 +137,11 @@ export function createCharacterState(deps: CharacterStateDeps) {
       if (!passphrase) return null;
       if (!keyCache) keyCache = deriveKeyFn(passphrase);
       return keyCache;
+    },
+    setEcho(value: boolean): boolean {
+      echoEnabled = value === true;
+      store.set(STORAGE_KEYS.echo, echoEnabled);
+      return echoEnabled;
     },
     setPassphrase(value: string): boolean {
       if (typeof value !== 'string' || value.length === 0) return false;
