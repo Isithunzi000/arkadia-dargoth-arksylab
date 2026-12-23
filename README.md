@@ -5,13 +5,13 @@ Kamuflaż mowy w sylaby dla klienta Dargoth w grze Arkadia. Wtyczka zamienia Two
 - `as` — tryb otwarty: kamuflaż bez hasła. Odczyta go każdy, kto ma wtyczkę.
 - `ash` — tryb z hasłem: szyfrowany. Odczyta go tylko osoba ze wspólnym hasłem.
 
-Osoby bez wtyczki widzą w grze same sylaby przy obu trybach. Ustawienia są zapisywane osobno dla każdej postaci. Wersja: **1.0.8**.
+Osoby bez wtyczki widzą w grze same sylaby przy obu trybach. Ustawienia są zapisywane osobno dla każdej postaci. Wersja: **1.0.9**.
 
 ## Instalacja
 
 ### Z paczki ZIP
 
-1. Pobierz [arksylab-dargoth-1.0.8.zip](https://github.com/Isithunzi000/arkadia-dargoth-arksylab/releases/latest/download/arksylab-dargoth-1.0.8.zip).
+1. Pobierz [arksylab-dargoth-1.0.9.zip](https://github.com/Isithunzi000/arkadia-dargoth-arksylab/releases/latest/download/arksylab-dargoth-1.0.9.zip).
 2. W kliencie: menu `⋯` → **Wtyczki** → **Dodaj plugin** → **Importuj ZIP** → wskaż pobrany plik.
 3. Zrestartuj klienta.
 
@@ -38,7 +38,7 @@ Przykłady:
 - `as powiedz do karczmarza Psst` — wypowiedź do wybranej osoby.
 
 - **Nośniki:** `powiedz`, `szepnij`, `ppowiedz`, `krzyknij`, `pkrzyknij`, `'` i `"` (także sklejone `'tekst` i `"tekst`). Inne komendy są odrzucane lokalnie.
-- **Odmiana odbiorcy:** taka jak w grze — przy `szepnij` celownik (`karczmarzowi`), przy `powiedz do` dopełniacz (`karczmarza`, słowo `do` może być też wielkimi literami). Wtyczka nie odmienia odbiorcy za Ciebie, a serwer sprawdza przypadek i istnienie odbiorcy. Zamiast opisu możesz podać skrót z pokoju (`@1`) lub numer (`ob_101`). Poza pulą znanych fraz wtyczka bierze jako odbiorcę pierwszy wyraz, więc przy wielowyrazowym opisie podawaj pełną formę albo `ob_`.
+- **Odmiana i dobór odbiorcy:** przy `szepnij` podaj celownik (`karczmarzowi`), przy `powiedz do` dopełniacz (`karczmarza`, `do` może być wielkimi literami). Wtyczka nie zmienia formy wyrazów. Wielowyrazowy odmieniony opis z pokoju (`wielkouchemu cichemu elfowi` przy `wielkouchy cichy elf`) rozpoznaje po początkach wyrazów i oddziela od treści. Możesz podać skrót (`@1`) lub numer (`ob_101`). Poza rozpoznanymi frazami cel to pierwszy wyraz (wystarcza dla słów kluczowych spoza opisu); przy nieznanych długich frazach użyj `ob_` lub skrótu.
 - **Przysłówki:** w `pkrzyknij` pierwsze słowo to przysłówek (`as pkrzyknij glosno uwaga`, wymagane po nim słowa). W `ppowiedz` i `"` przysłówek działa tylko z `do`: `as ppowiedz wesolo do karczmarza czesc` albo `as "wesolo do karczmarza czesc`. Bez `do` cała reszta po nośniku idzie do treści. Słowo `do` w środku zdania nie obcina treści.
 - **Limity:** jedna linia, do 1241 bajtów treści przy `as` i 1214 bajtów przy `ash`. Dłuższa treść jest odrzucana przed wysłaniem.
 - **Odmowy lokalne** (nic nie idzie do gry):
@@ -71,7 +71,7 @@ Pełna pomoc z grą jest też pod `/arksylab pomoc`.
 - **Kolory:** domyślne `#35c4ff` (otwarty) i `#b48cff` (hasłowy). Okno „ArkSylab — kolory” otworzysz też z menu `⋯` pod pozycją „Kolory mowy”. Ma pola wyboru, kody `#rrggbb` i podgląd; poprawny kod zapisuje się od razu.
 - **Podgląd echa (`echo`):** `off` (domyślnie) pokazuje jedną linię odkodowaną. `echo on` pokazuje dla każdej zdekodowanej wypowiedzi dwie linie: surową z sylabami z serwera i pod nią odkodowaną. Niedekodowane linie pojawiają się raz. Własne odbitki wymagają serwerowego `echo +` — ustawienie lokalne nie zmienia opcji gry.
 - **Szerokość ekranu:** szerokość inna niż 0 łamie długie sylaby na kilka linii i psuje ich odczyt. Domyślne `auto` ustawia raz na sesję `opcje szerokosc 0`, pamiętając pierwotną wartość. `szerokosc reset` wyłącza to i przywraca pierwotną szerokość, jeśli była zapisana. Twoich ręcznych zmian szerokości w sesji wtyczka nie cofa, tylko ostrzega o łamaniu linii. Gdy nie odczyta początkowej szerokości, niczego nie zmienia.
-- **Wielowyrazowe odbiorcy:** wtyczka odpytuje w tle grę o odmiany opisów z lokacji i chowa na ekranie tylko pełne odpowiedzi na własne pytania (oraz odmowy samej komendy). Twoje ręczne `odmien` i mowa graczy przechodzą bez zmian. Zapamiętane odmiany żyją tylko na czas sesji.
+- **Bez zapytań w tle i ukrywania:** wtyczka nigdy nie pyta sama o odmiany i niczego nie chowa na ekranie. Jeśli ręcznie wpiszesz w grze `odmien` (np. dla długich słów rozpoznawanych spoza opisu w pokoju), zapamięta pełną tabelę w pamięci na czas sesji tej postaci. Twoje ręczne `odmien` widać w całości.
 
 ## Ostrzeżenia
 

@@ -173,8 +173,8 @@ test('full plugin init registers all subsystems, is idempotent on repeated init 
 
     const info1 = await mod.init(m.api);
     assert.equal(info1.name, 'ArkSylab');
-    assert.equal(info1.version, '1.0.8');
-    assert.equal(mod.PLUGIN_VERSION, '1.0.8');
+    assert.equal(info1.version, '1.0.9');
+    assert.equal(mod.PLUGIN_VERSION, '1.0.9');
     assert.equal(mod.stableId, 'arksylab');
     const c1 = m.counts();
     assert.ok(c1.triggers >= 2, `speech + odmien triggers registered: ${JSON.stringify(c1)}`);
@@ -232,14 +232,13 @@ test('end-to-end through plugin hooks and triggers: passphrase, open/keyed sends
     assert.equal(rOpen.gagged, false);
     assert.ok(rOpen.text.startsWith('Postac mowi: w ArkSylab dialekt ') && rOpen.text.endsWith(': żółć świadomie'), rOpen.text);
 
-    // Background silent odmien lines are hidden, manual ones pass when idle
+    // Zdarzenia pokoju i as z celem NIGDY nie wysylaja zapytan odmien do gry
     m.emitEvent('gmcp.objects.data', {});
     m.emitEvent('gmcp.room.info', {});
-    // Trigger a background odmien by using target command
-    m.userType('as szepnij karczmarzowi test');
-    // Find background odmien command sent to game transport or via command.send
+    m.userType('as szepnij szaremu dziarskiemu czlowiekowi test bez tla');
     const bgOdmien = m.transport.filter(x => x.startsWith('odmien '));
-    assert.ok(bgOdmien.length >= 1, 'background odmien sent for room description on target use');
+    assert.equal(bgOdmien.length, 0, 'zero komend odmien po zdarzeniach pokoju i wysylce as');
+    assert.ok(m.transport[m.transport.length - 1].startsWith('szepnij szaremu dziarskiemu czlowiekowi '), 'rdzenie dobieraja pelny cel z desc pokoju');
 
     // Non-matching line untouched and not gagged
     const plain = m.fireLine('Zwykla linia gry o niczym.', 'other');
@@ -281,34 +280,33 @@ test('end-to-end through plugin hooks and triggers: passphrase, open/keyed sends
   }
 });
 
-test('background odmien lines are hidden in integrated plugin while manual odmien lines stay visible', async () => {
+test('manual odmien lines are never gagged in integrated plugin and background room events send zero odmien', async () => {
   const mod = await getPlugin();
   const m = makeRichApi();
   globalThis.client = { sendGmcp() {} };
   try {
     await mod.init(m.api);
     m.emitEvent('gmcp.objects.data', {});
-    assert.ok(m.transport.some(x => x.startsWith('odmien ')), 'background odmien was queued and sent for room description');
+    m.emitEvent('gmcp.room.info', {});
 
-    const bgHeader = m.fireLine('Szary dziarski czlowiek odmienia sie nastepujaco:');
-    assert.equal(bgHeader.gagged, true, 'own background header hidden');
-    const vals = [
-      ['Mianownik', 'szary dziarski czlowiek'], ['Dopelniacz', 'szarego dziarskiego czlowieka'],
-      ['Celownik', 'szaremu dziarskiemu czlowiekowi'], ['Biernik', 'szarego dziarskiego czlowieka'],
-      ['Narzednik', 'szarym dziarskim czlowiekiem'], ['Miejscownik', 'szarym dziarskim czlowieku'],
+    const manualLines = [
+      'Szary dziarski czlowiek odmienia sie nastepujaco:', '',
+      '  Mianownik: szary dziarski czlowiek,', '', // pusta w srodku — w Dargoth puste nie trafia do triggera, ale wolno tez je podac
+      '  Dopelniacz: szarego dziarskiego czlowieka,',
+      '  Celownik: szaremu dziarskiemu czlowiekowi,',
+      '  Biernik: szarego dziarskiego czlowieka,',
+      '  Narzednik: szarym dziarskim czlowiekiem,',
+      '  Miejscownik: szarym dziarskim czlowieku.', '',
+      'Rozpoznawane nazwy: karczmarz i mezczyzna.',
     ];
-    vals.forEach(([cn, val], i) => {
-      const punct = i < 5 ? ',' : '.';
-      assert.equal(m.fireLine(`  ${cn}: ${val}${punct}`).gagged, true, `own ${cn} hidden`);
-    });
-    assert.equal(m.fireLine('Rozpoznawane nazwy: karczmarz i mezczyzna.').gagged, true);
+    for (const text of manualLines) {
+      const r = m.fireLine(text);
+      assert.equal(r.gagged, false, `linia odmian nigdy nie jest chowana: ${text}`);
+      assert.equal(r.text, text, `linia odmian przechodzi bez zmian tekstu: ${text}`);
+    }
 
-    // Now learner idle -> manual block fully visible
-    const manualHeader = m.fireLine('Zamkniety plecak odmienia sie nastepujaco:');
-    assert.equal(manualHeader.gagged, false);
-    assert.equal(manualHeader.text, 'Zamkniety plecak odmienia sie nastepujaco:');
-    const manualCase = m.fireLine('  Mianownik: zamkniety plecak,');
-    assert.equal(manualCase.gagged, false);
+    await sleep(40);
+    assert.equal(m.transport.filter(x => x.startsWith('odmien ')).length, 0, 'brak odmien w tle takze po odczekaniu');
     await mod.destroy();
   } finally {
     try { await mod.destroy(); } catch { /* ignore */ }
@@ -316,7 +314,7 @@ test('background odmien lines are hidden in integrated plugin while manual odmie
   }
 });
 
-test('room prefetch skips self object using GMCP char.info object_num and queries lowercase NPC descriptions', async () => {
+test('room GMCP events never send odmien for self or other objects even with char.info object_num set', async () => {
   const mod = await getPlugin();
   const m = makeRichApi();
   globalThis.client = { sendGmcp() {} };
@@ -328,9 +326,11 @@ test('room prefetch skips self object using GMCP char.info object_num and querie
   try {
     await mod.init(m.api);
     m.emitEvent('gmcp.objects.data', {});
+    m.emitEvent('gmcp.room.info', {});
+    m.emitEvent('gmcp.objects.nums', [9001, 202]);
+    await sleep(30);
     const odm = m.transport.filter(x => x.startsWith('odmien '));
-    assert.ok(!odm.some(x => x.toLowerCase().startsWith('odmien wielkapostac')), `self must be skipped in prefetch, got: ${JSON.stringify(odm)}`);
-    assert.ok(odm.includes('odmien brodaty bystrooki mezczyzna'), `NPC query sent lowercase, got: ${JSON.stringify(odm)}`);
+    assert.deepEqual(odm, [], `zero zapytan odmien niezaleznie od obiektow: ${JSON.stringify(odm)}`);
     await mod.destroy();
   } finally {
     try { await mod.destroy(); } catch { /* ignore */ }
