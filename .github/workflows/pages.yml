@@ -10,6 +10,8 @@ on:
       - "vendor/**"
       - "package.json"
       - "package-lock.json"
+      - "releases/*.zip"
+      - "scripts/sync_release_zip.mjs"
       - "scripts/build.js"
       - "scripts/build_release.mjs"
       - "scripts/build_zip.py"

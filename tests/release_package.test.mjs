@@ -171,7 +171,7 @@ test('zip has flat root plugin.json and exact runtime files, and bundles in simu
   }
 });
 
-test('pages build publishes fixed arksylab.zip and arksylab.js and index.json references arksylab.zip', async () => {
+test('pages build publishes fixed arksylab.zip and arksylab.js and index.json references versioned catalog zip', async () => {
   const { execFileSync } = await import('node:child_process');
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'arksylab-pages-'));
   try {
@@ -179,7 +179,8 @@ test('pages build publishes fixed arksylab.zip and arksylab.js and index.json re
     fs.writeFileSync(path.join(tmp, 'arksylab.zip'), 'zip-bytes', 'utf8');
     execFileSync(process.execPath, [path.join(root, 'scripts/build_pages_index.mjs'), tmp], { encoding: 'utf8', timeout: 60000 });
     const idx = JSON.parse(fs.readFileSync(path.join(tmp, 'index.json'), 'utf8'));
-    assert.equal(idx.plugins[0].zip, 'arksylab.zip', 'index.json zip pole wskazuje arksylab.zip');
+    const m = JSON.parse(fs.readFileSync(path.join(root, 'plugin.json'), 'utf8'));
+    assert.equal(idx.plugins[0].zip, `arksylab_${m.version.replace(/\./g, '_')}.zip`, 'index.json zip pole wskazuje wersjonowana paczke katalogowa');
     assert.equal(idx.plugins[0].file, 'arksylab.js');
     const wf = fs.readFileSync(path.join(root, '.github/workflows/pages.yml'), 'utf8');
     assert.ok(wf.includes('cp dist/arksylab.js pages-dist/arksylab.js'), 'pages.yml kopiuje dist/arksylab.js');

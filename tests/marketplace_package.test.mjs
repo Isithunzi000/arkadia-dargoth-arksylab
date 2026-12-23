@@ -118,8 +118,9 @@ test('pages index builder writes publish-compatible index.json and pages.yml run
     assert.ok(Array.isArray(idx.plugins) && idx.plugins.length === 1);
     const e = idx.plugins[0];
     assert.equal(e.name, 'arksylab');
-    assert.equal(e.zip, 'arksylab.zip');
-    assert.match(e.zip, /^arksylab\.zip$/);
+    const m = JSON.parse(fs.readFileSync(path.join(root, 'plugin.json'), 'utf8'));
+    assert.equal(e.zip, `arksylab_${m.version.replace(/\./g, '_')}.zip`);
+    assert.match(e.zip, /^arksylab_\d+_\d+_\d+\.zip$/);
     assert.equal(e.file, 'arksylab.js');
     assert.equal(typeof e.kb, 'string');
 

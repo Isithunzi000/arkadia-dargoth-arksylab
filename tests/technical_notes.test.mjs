@@ -40,7 +40,7 @@ test('notatki techniczne opisuja aktualny kod, paczke arksylab.zip, wymog skrypt
   const n = readNotes();
   for (const s of [
     'createOdmianaReader', 'registerOdmienPassiveTrigger', 'matchTargetByStem', 'wordsMatch',
-    'arksylab.zip', 'parse_zip_name', '58/58',
+    'arksylab.zip', 'parse_zip_name', '58/58', 'sync_release_zip.mjs', 'main/releases/{zip}',
   ]) {
     assert.ok(n.includes(s), 'brak w notatkach technicznych: ' + s);
   }
