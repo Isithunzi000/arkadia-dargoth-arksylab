@@ -52,17 +52,17 @@ Przykłady:
 
 Polecenia z tabeli wpisuj z prefiksem `/arksylab`. Są lokalne — nie trafiają do gry. Komunikaty wtyczki są po polsku.
 
-| Funkcja | Polska forma / angielska forma |
+| Funkcja | Polska forma |
 |---|---|
-| Ustaw hasło (może mieć spacje) | `haslo <hasło>` / `pass <hasło>` |
-| Skasuj hasło | `haslo reset` / `pass reset` |
-| Dialekt auto lub ręczny | `dialekt auto` / `dialect auto`, ręcznie `dialekt <nazwa>` / `dialect <nazwa>` |
-| Okno kolorów | `kolory` / `colors` |
-| Okno jednego koloru | `kolory otwarte` lub `haslowe` / `colors open` lub `keyed` |
-| Kolor kodem i powrót do domyślnych | `kolory otwarte #35c4ff` / `colors keyed #b48cff`, potem `reset` |
-| Szerokość ekranu | `szerokosc` / `width` oraz `szerokosc auto` lub `szerokosc reset` / `width auto` lub `width reset` |
+| Ustaw hasło (może mieć spacje) | `haslo <hasło>` |
+| Skasuj hasło | `haslo reset` |
+| Dialekt auto lub ręczny | `dialekt auto`, ręcznie `dialekt <nazwa>` |
+| Okno kolorów | `kolory` |
+| Okno jednego koloru | `kolory otwarte` lub `kolory haslowe` |
+| Kolor kodem i powrót do domyślnych | `kolory otwarte #35c4ff` lub `kolory haslowe #b48cff`, potem `reset` |
+| Szerokość ekranu | `szerokosc`, `szerokosc auto` lub `szerokosc reset` |
 | Stan wtyczki | `status` |
-| Pomoc | `pomoc` / `help` |
+| Pomoc | `pomoc` |
 
 Pełna pomoc z grą jest też pod `/arksylab pomoc`.
 

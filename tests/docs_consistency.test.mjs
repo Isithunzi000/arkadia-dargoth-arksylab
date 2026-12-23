@@ -16,18 +16,21 @@ function h2Headings(readme) {
   return readme.split('\n').filter(l => l.startsWith('## ')).map(l => l.slice(3).trim());
 }
 
-test('README documents current version, all bilingual subcommand names and every carrier', async () => {
+test('README documents current version, Polish subcommand names only and every carrier', async () => {
   const eng = await getEng();
   const readme = readReadme();
   const manifest = JSON.parse(fs.readFileSync(path.join(root, 'plugin.json'), 'utf8'));
   assert.ok(readme.includes(manifest.version), `README states current version ${manifest.version}`);
 
-  const allSubcommands = new Set([
-    ...Object.values(eng.engine.COMMAND_NAMES.pl),
-    ...Object.values(eng.engine.COMMAND_NAMES.en),
-  ]);
-  for (const sub of allSubcommands) {
-    assert.ok(readme.includes(sub), `README documents subcommand: ${sub}`);
+  const plNames = new Set(Object.values(eng.engine.COMMAND_NAMES.pl));
+  const enNames = new Set(Object.values(eng.engine.COMMAND_NAMES.en));
+  for (const sub of plNames) {
+    assert.ok(readme.includes(sub), `README documents Polish subcommand: ${sub}`);
+  }
+  const enOnly = [...enNames].filter((n) => !plNames.has(n));
+  for (const sub of enOnly) {
+    const rx = new RegExp(`\\b${sub}\\b`, 'i');
+    assert.ok(!rx.test(readme), `README must not document English subcommand: ${sub}`);
   }
   for (const carrier of eng.profile.carrierCommands) {
     assert.ok(readme.includes(carrier), `README documents carrier: ${carrier}`);
