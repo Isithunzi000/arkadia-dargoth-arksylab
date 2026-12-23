@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const EXPECTED_DESCRIPTION = 'Sylabowy kamuflaż mowy w kliencie Dargoth: tryb otwarty i z hasłem (alias /arksylab pomoc)';
-const EXPECTED_VERSION = '1.0.9';
+const EXPECTED_VERSION = '1.0.10';
 
 function makeProbeApi() {
   const mkApi = () => {
@@ -42,7 +42,7 @@ test('opis wtyczki wskazuje alias /arksylab pomoc i jest identyczny w plugin.jso
   await mod.destroy();
 });
 
-test('wersja 1.0.9 jest spojna w manifestach, lockfile, README i notatkach technicznych', () => {
+test('wersja 1.0.10 jest spojna w manifestach, lockfile, README i notatkach technicznych', () => {
   assert.equal(readJson('plugin.json').version, EXPECTED_VERSION);
   assert.equal(readJson('plugin.json').metadata.version, EXPECTED_VERSION);
   assert.equal(readJson('package.json').version, EXPECTED_VERSION);
@@ -51,7 +51,7 @@ test('wersja 1.0.9 jest spojna w manifestach, lockfile, README i notatkach techn
 
   const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
   assert.ok(readme.includes(`Wersja: **${EXPECTED_VERSION}**.`), 'README podaje wersje ' + EXPECTED_VERSION);
-  assert.ok(readme.includes(`arksylab-dargoth-${EXPECTED_VERSION}.zip`), 'README linkuje zip wersji ' + EXPECTED_VERSION);
+  assert.ok(readme.includes('releases/latest/download/arksylab.zip'), 'README linkuje stala paczke arksylab.zip');
   assert.ok(readme.includes('/arksylab pomoc'), 'README wskazuje komende pomocy');
 
   const notes = fs.readFileSync(path.join(root, 'docs', 'NOTATKI-TECHNICZNE.md'), 'utf8');
@@ -68,19 +68,16 @@ test('paczka wydania zawiera poprawiony opis w plugin.json i w kodzie bundla', a
       stdio: 'pipe',
       timeout: 120000,
     });
-    const base = path.join(tmp, 'dist', `arksylab-dargoth-${EXPECTED_VERSION}`);
+    const base = path.join(tmp, 'dist', 'arksylab');
     const out = execFileSync('python3', ['-c',
       'import sys, zipfile, json\n' +
-      'z1 = zipfile.ZipFile(sys.argv[1]); z2 = zipfile.ZipFile(sys.argv[2])\n' +
+      'z1 = zipfile.ZipFile(sys.argv[1])\n' +
       'pj1 = json.loads(z1.read("plugin.json").decode("utf-8"))\n' +
-      'pj2 = json.loads(z2.read("plugin.json").decode("utf-8"))\n' +
-      'js = open(sys.argv[3], "rb").read().decode("utf-8")\n' +
-      'print(json.dumps({"p1": pj1["metadata"]["description"], "p2": pj2["metadata"]["description"], "v1": pj1["version"]}))\n',
-      base + '.zip', path.join(tmp, 'dist', `arksylab_${EXPECTED_VERSION.replace(/\./g, '_')}.zip`),
-      base + '.js', EXPECTED_DESCRIPTION], { encoding: 'utf8', timeout: 60000 });
+      'js = open(sys.argv[2], "rb").read().decode("utf-8")\n' +
+      'print(json.dumps({"p1": pj1["metadata"]["description"], "v1": pj1["version"]}))\n',
+      base + '.zip', base + '.js', EXPECTED_DESCRIPTION], { encoding: 'utf8', timeout: 60000 });
     const res = JSON.parse(out);
     assert.equal(res.p1, EXPECTED_DESCRIPTION);
-    assert.equal(res.p2, EXPECTED_DESCRIPTION);
     assert.equal(res.v1, EXPECTED_VERSION);
 
     const isolatedMjs = path.join(tmp, 'url-bundle.mjs');

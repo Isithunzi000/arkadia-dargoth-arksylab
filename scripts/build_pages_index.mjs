@@ -11,8 +11,10 @@ const version = manifest.version;
 if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`invalid semver: ${version}`);
 const jsFile = path.join(outDir, 'arksylab.js');
 if (!fs.existsSync(jsFile)) throw new Error(`missing Pages bundle: ${jsFile}`);
+const zipFile = path.join(outDir, 'arksylab.zip');
+if (!fs.existsSync(zipFile)) throw new Error(`missing Pages zip: ${zipFile}`);
 const size = fs.statSync(jsFile).size;
-const zip = `arksylab_${version.replace(/\./g, '_')}.zip`;
+const zip = 'arksylab.zip';
 const doc = {
   built: new Date().toISOString(),
   plugins: [{ name: 'arksylab', zip, file: 'arksylab.js', kb: (size / 1024).toFixed(1) }],

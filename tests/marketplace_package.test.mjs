@@ -109,17 +109,17 @@ test('bundled zip index.ts imports cleanly and init returns PluginInfo with name
 });
 
 test('pages index builder writes publish-compatible index.json and pages.yml runs it', () => {
-  const manifest = JSON.parse(fs.readFileSync(path.join(root, 'plugin.json'), 'utf8'));
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'arksylab-pages-idx-'));
   try {
     fs.writeFileSync(path.join(tmp, 'arksylab.js'), 'export const ok = 1;\n');
+    fs.writeFileSync(path.join(tmp, 'arksylab.zip'), 'zip-bytes');
     execFileSync(process.execPath, [path.join(root, 'scripts/build_pages_index.mjs'), tmp], { stdio: 'pipe', timeout: 60000 });
     const idx = JSON.parse(fs.readFileSync(path.join(tmp, 'index.json'), 'utf8'));
     assert.ok(Array.isArray(idx.plugins) && idx.plugins.length === 1);
     const e = idx.plugins[0];
     assert.equal(e.name, 'arksylab');
-    assert.equal(e.zip, `arksylab_${manifest.version.replace(/\./g, '_')}.zip`);
-    assert.match(e.zip, /^[a-z0-9_]+_\d+_\d+_\d+\.zip$/);
+    assert.equal(e.zip, 'arksylab.zip');
+    assert.match(e.zip, /^arksylab\.zip$/);
     assert.equal(e.file, 'arksylab.js');
     assert.equal(typeof e.kb, 'string');
 

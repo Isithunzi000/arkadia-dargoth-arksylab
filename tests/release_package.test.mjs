@@ -32,7 +32,7 @@ function extractZipViaPython(zipPath, destDir) {
   return out.trim().split('\n').filter(Boolean).sort();
 }
 
-test('release build produces byte-reproducible zip and self-contained ESM js named with version', async () => {
+test('release build produces byte-reproducible arksylab.zip and self-contained ESM arksylab.js', async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'arksylab-rel-'));
   try {
     const d1 = path.join(tmp, 'one');
@@ -40,12 +40,12 @@ test('release build produces byte-reproducible zip and self-contained ESM js nam
     runReleaseBuild(d1);
     runReleaseBuild(d2);
     const manifest = JSON.parse(fs.readFileSync(path.join(root, 'plugin.json'), 'utf8'));
-    const base = `arksylab-dargoth-${manifest.version}`;
-    const zip1 = path.join(d1, `${base}.zip`);
-    const js1 = path.join(d1, `${base}.js`);
-    assert.ok(fs.existsSync(zip1) && fs.existsSync(js1), 'both release artifacts exist');
-    assert.equal(sha256(fs.readFileSync(zip1)), sha256(fs.readFileSync(path.join(d2, `${base}.zip`))), 'zip sha256 deterministic');
-    assert.equal(sha256(fs.readFileSync(js1)), sha256(fs.readFileSync(path.join(d2, `${base}.js`))), 'js sha256 deterministic');
+    const zip1 = path.join(d1, 'arksylab.zip');
+    const js1 = path.join(d1, 'arksylab.js');
+    assert.ok(fs.existsSync(zip1) && fs.existsSync(js1), 'both fixed-name release artifacts exist');
+    assert.ok(!fs.existsSync(path.join(d1, `arksylab-dargoth-${manifest.version}.zip`)), 'no versioned dargoth zip in release output');
+    assert.equal(sha256(fs.readFileSync(zip1)), sha256(fs.readFileSync(path.join(d2, 'arksylab.zip'))), 'zip sha256 deterministic');
+    assert.equal(sha256(fs.readFileSync(js1)), sha256(fs.readFileSync(path.join(d2, 'arksylab.js'))), 'js sha256 deterministic');
 
     // Import URL-loadable .js in isolated temp dir (outside repo node_modules) -> must have zero external imports
     const isolatedJs = path.join(tmp, 'url-bundle.mjs');
@@ -64,7 +64,7 @@ test('zip has flat root plugin.json and exact runtime files, and bundles in simu
   try {
     runReleaseBuild(tmp);
     const manifest = JSON.parse(fs.readFileSync(path.join(root, 'plugin.json'), 'utf8'));
-    const zipPath = path.join(tmp, `arksylab-dargoth-${manifest.version}.zip`);
+    const zipPath = path.join(tmp, 'arksylab.zip');
     const extractDir = path.join(tmp, 'extracted');
     const names = extractZipViaPython(zipPath, extractDir);
 
@@ -166,6 +166,25 @@ test('zip has flat root plugin.json and exact runtime files, and bundles in simu
     await mod.destroy();
     assert.equal(triggers.length, 0);
     assert.equal(hooks.length, 0);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('pages build publishes fixed arksylab.zip and arksylab.js and index.json references arksylab.zip', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'arksylab-pages-'));
+  try {
+    fs.writeFileSync(path.join(tmp, 'arksylab.js'), 'export const x = 1;\n', 'utf8');
+    fs.writeFileSync(path.join(tmp, 'arksylab.zip'), 'zip-bytes', 'utf8');
+    execFileSync(process.execPath, [path.join(root, 'scripts/build_pages_index.mjs'), tmp], { encoding: 'utf8', timeout: 60000 });
+    const idx = JSON.parse(fs.readFileSync(path.join(tmp, 'index.json'), 'utf8'));
+    assert.equal(idx.plugins[0].zip, 'arksylab.zip', 'index.json zip pole wskazuje arksylab.zip');
+    assert.equal(idx.plugins[0].file, 'arksylab.js');
+    const wf = fs.readFileSync(path.join(root, '.github/workflows/pages.yml'), 'utf8');
+    assert.ok(wf.includes('cp dist/arksylab.js pages-dist/arksylab.js'), 'pages.yml kopiuje dist/arksylab.js');
+    assert.ok(wf.includes('cp dist/arksylab.zip pages-dist/arksylab.zip'), 'pages.yml publikuje arksylab.zip na Pages');
+    assert.ok(!wf.includes('arksylab-dargoth-'), 'pages.yml nie uzywa starych nazw z suffiksem');
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

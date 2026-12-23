@@ -56,7 +56,8 @@ jobs:
         run: |
           npm run build:release
           mkdir -p pages-dist
-          cp dist/arksylab-dargoth-*.js pages-dist/arksylab.js
+          cp dist/arksylab.js pages-dist/arksylab.js
+          cp dist/arksylab.zip pages-dist/arksylab.zip
           touch pages-dist/.nojekyll
           node scripts/build_pages_index.mjs pages-dist
 

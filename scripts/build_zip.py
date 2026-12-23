@@ -70,7 +70,7 @@ def main(argv=None) -> int:
         out = Path(args.out).resolve()
     else:
         version = json.loads((root / 'plugin.json').read_text(encoding='utf-8'))['version']
-        out = root / 'dist' / f'arksylab-dargoth-{version}.zip'
+        out = root / 'dist' / 'arksylab.zip'
     if args.out is None and staging is not None:
         sv = json.loads((staging / 'plugin.json').read_text(encoding='utf-8'))['version']
         out = root / 'dist' / f"arksylab_{sv.replace('.', '_')}.zip"

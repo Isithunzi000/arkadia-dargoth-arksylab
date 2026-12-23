@@ -40,9 +40,10 @@ test('README documents current version, Polish subcommand names only and every c
 test('README install gives direct latest zip link and real Pages js url, briefly', () => {
   const readme = readReadme();
   const manifest = JSON.parse(fs.readFileSync(path.join(root, 'plugin.json'), 'utf8'));
-  const zipUrl = `https://github.com/Isithunzi000/arkadia-dargoth-arksylab/releases/latest/download/arksylab-dargoth-${manifest.version}.zip`;
+  const zipUrl = 'https://github.com/Isithunzi000/arkadia-dargoth-arksylab/releases/latest/download/arksylab.zip';
   const jsUrl = 'https://isithunzi000.github.io/arkadia-dargoth-arksylab/arksylab.js';
   assert.ok(readme.includes(zipUrl), 'README links latest zip directly');
+  assert.ok(!readme.includes('releases/latest/download/arksylab-dargoth-'), 'README nie linkuje paczek z wersja w nazwie');
   assert.ok(readme.includes(jsUrl), 'README gives real hosted js URL');
   const iInst = readme.indexOf('## Instalacja');
   const iNext = readme.indexOf('\n## ', iInst + 3);
