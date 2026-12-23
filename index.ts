@@ -9,7 +9,7 @@ import { createDialectAutoController, type DialectAutoController } from './src/d
 import { createOdmianaCache, createOdmianaLearner, registerOdmienGagTrigger } from './src/odmianaCache.ts';
 import { createColorsPopup, type ColorsPopup } from './src/colorsPopup.ts';
 
-export const PLUGIN_VERSION = '1.0.6';
+export const PLUGIN_VERSION = '1.0.7';
 const PLUGIN_DESCRIPTION = 'Sylabowy kamuflaż mowy w kliencie Dargoth: tryb otwarty i z hasłem (alias /arksylab pomoc)';
 export const stableId = 'arksylab';
 

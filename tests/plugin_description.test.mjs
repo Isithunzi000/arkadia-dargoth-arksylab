@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const EXPECTED_DESCRIPTION = 'Sylabowy kamuflaż mowy w kliencie Dargoth: tryb otwarty i z hasłem (alias /arksylab pomoc)';
-const EXPECTED_VERSION = '1.0.6';
+const EXPECTED_VERSION = '1.0.7';
 
 function makeProbeApi() {
   const mkApi = () => {
@@ -42,7 +42,7 @@ test('opis wtyczki wskazuje alias /arksylab pomoc i jest identyczny w plugin.jso
   await mod.destroy();
 });
 
-test('wersja 1.0.6 jest spojna w manifestach, lockfile, README i notatkach technicznych', () => {
+test('wersja 1.0.7 jest spojna w manifestach, lockfile, README i notatkach technicznych', () => {
   assert.equal(readJson('plugin.json').version, EXPECTED_VERSION);
   assert.equal(readJson('plugin.json').metadata.version, EXPECTED_VERSION);
   assert.equal(readJson('package.json').version, EXPECTED_VERSION);
@@ -50,12 +50,12 @@ test('wersja 1.0.6 jest spojna w manifestach, lockfile, README i notatkach techn
   assert.equal(readJson('package-lock.json').packages[''].version, EXPECTED_VERSION);
 
   const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
-  assert.ok(readme.includes(`Wersja: **${EXPECTED_VERSION}**.`), 'README podaje wersje 1.0.6');
-  assert.ok(readme.includes(`arksylab-dargoth-${EXPECTED_VERSION}.zip`), 'README linkuje zip wersji 1.0.6');
+  assert.ok(readme.includes(`Wersja: **${EXPECTED_VERSION}**.`), 'README podaje wersje 1.0.7');
+  assert.ok(readme.includes(`arksylab-dargoth-${EXPECTED_VERSION}.zip`), 'README linkuje zip wersji 1.0.7');
   assert.ok(readme.includes('/arksylab pomoc'), 'README wskazuje komende pomocy');
 
   const notes = fs.readFileSync(path.join(root, 'docs', 'NOTATKI-TECHNICZNE.md'), 'utf8');
-  assert.ok(notes.includes(EXPECTED_VERSION), 'notatki techniczne wspomniana wersja 1.0.6');
+  assert.ok(notes.includes(EXPECTED_VERSION), 'notatki techniczne wspomniana wersja 1.0.7');
   assert.ok(!notes.includes('(144 testy w `1.0.5`)'), 'notatki nie trzymaja starej liczby testow 1.0.5');
 });
 
