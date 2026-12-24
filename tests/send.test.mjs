@@ -151,7 +151,7 @@ test('powiedz do strict pool match, powiedz without do and krzyknij and apostrop
   assert.equal(printed[printed.length - 1], expected);
 });
 
-test('ppowiedz and double-quote adverb slot only at grammar positions before do and lossless plain without do', async () => {
+test('ppowiedz and double-quote recognize dictionary adverb prefix without or with do', async () => {
   const eng = await getEng();
   const send = await getSend();
   const { deps, sent, printed } = makeDeps(eng);
@@ -167,8 +167,8 @@ test('ppowiedz and double-quote adverb slot only at grammar positions before do 
   assert.equal(decodeTail(eng, sent[0].command, 'ppowiedz wesolo do karczmarza ').dec.text, 'czesc z przyslowkiem');
   assert.equal(decodeTail(eng, sent[1].command, 'ppowiedz do karczmarza ').dec.text, 'bez przyslowka');
   assert.equal(decodeTail(eng, sent[2].command, '" wesolo do karczmarza ').dec.text, 'przez cudzyslow');
-  assert.equal(decodeTail(eng, sent[3].command, 'ppowiedz ').dec.text, 'wesolo proba bez do');
-  assert.equal(decodeTail(eng, sent[4].command, 'ppowiedz ').dec.text, 'spokojnie radosnie do karczmarza zly przyslowek');
+  assert.equal(decodeTail(eng, sent[3].command, 'ppowiedz wesolo ').dec.text, 'proba bez do');
+  assert.equal(decodeTail(eng, sent[4].command, 'ppowiedz spokojnie ').dec.text, 'radosnie do karczmarza zly przyslowek');
   assert.equal(printed.length, 0);
 });
 
@@ -289,7 +289,7 @@ test('non-targeted carriers keep NO_CONTENT_MSG and valid targeted sends stay in
   const { deps, sent, printed } = makeDeps(eng);
   const hook = send.createAsAshHook(deps);
 
-  for (const c of ['as powiedz', 'as krzyknij', 'ash pkrzyknij samprzyslowek']) {
+  for (const c of ['as powiedz', 'as krzyknij', 'ash pkrzyknij wesolo']) {
     assert.equal(hook(c), null, c);
   }
   assert.equal(sent.length, 0);
@@ -340,26 +340,45 @@ test('rejects hash separator in fallback recipient for szepnij and powiedz do', 
   assert.equal(sent.length, 0);
 });
 
-test('rejects semicolon in ppowiedz adverb with NO_CONTENT_MSG', async () => {
+test('semicolon token outside adverb list becomes plain body, semicolon inside real adverb still refuses', async () => {
   const eng = await getEng();
   const send = await getSend();
   const { deps, sent, keyCalls } = makeDeps(eng);
-  for (const args of ['ppowiedz wes;olo do karczmarza tresc']) {
-    assert.deepEqual(send.decideSend(args, 'open', deps), { kind: 'refuse', message: NO_CONTENT });
-    assert.deepEqual(send.decideSend(args, 'keyed', deps), { kind: 'refuse', message: NO_CONTENT });
+  for (const mode of ['open', 'keyed']) {
+    const d = send.decideSend('ppowiedz wes;olo do karczmarza tresc', mode, deps);
+    assert.equal(d.kind, 'game');
+    assert.equal(d.adverb, null);
+    assert.equal(d.recipient, null);
+    assert.equal(d.text, 'wes;olo do karczmarza tresc');
+    assert.ok(!/[;#]/.test(d.wire));
+  }
+  assert.equal(keyCalls(), 1, 'successful keyed plain body derives key once');
+  const fresh = makeDeps(eng);
+  const prof = { ...eng.profile, adverbs: [...eng.profile.adverbs, 'wes;olo'].sort() };
+  const withProf = { ...fresh.deps, profile: prof };
+  assert.deepEqual(send.decideSend('ppowiedz wes;olo do karczmarza tresc', 'open', withProf), { kind: 'refuse', message: NO_CONTENT });
+  assert.equal(fresh.sent.length, 0);
+  assert.equal(fresh.keyCalls(), 0);
+  assert.equal(sent.length, 0);
+});
+
+test('hash token outside adverb list becomes plain body, hash inside real adverb still refuses', async () => {
+  const eng = await getEng();
+  const send = await getSend();
+  const { deps, sent, keyCalls } = makeDeps(eng);
+  for (const args of ['pkrzyknij wes#olo tresc', '"wes#olo do karczmarza tresc']) {
+    const d = send.decideSend(args, 'open', deps);
+    assert.equal(d.kind, 'game', args);
+    assert.equal(d.adverb, null);
+    assert.equal(d.recipient, null);
+  }
+  const prof = { ...eng.profile, adverbs: [...eng.profile.adverbs, 'wes#olo'].sort() };
+  const withProf = { ...deps, profile: prof };
+  for (const args of ['pkrzyknij wes#olo tresc', '"wes#olo do karczmarza tresc']) {
+    assert.deepEqual(send.decideSend(args, 'open', withProf), { kind: 'refuse', message: NO_CONTENT });
   }
   assert.equal(sent.length, 0);
   assert.equal(keyCalls(), 0);
-});
-
-test('rejects hash in pkrzyknij and quote adverbs with NO_CONTENT_MSG', async () => {
-  const eng = await getEng();
-  const send = await getSend();
-  const { deps, sent } = makeDeps(eng);
-  for (const args of ['pkrzyknij wes#olo tresc', '"wes#olo do karczmarza tresc']) {
-    assert.deepEqual(send.decideSend(args, 'open', deps), { kind: 'refuse', message: NO_CONTENT });
-  }
-  assert.equal(sent.length, 0);
 });
 
 test('bare as and ash with empty or whitespace args refuse with NO_CONTENT_MSG instead of unknownCarrier', async () => {
@@ -428,19 +447,22 @@ test('case-insensitive do in powiedz and quote still targets recipient instead o
   }
 });
 
-test('case-insensitive do at positions 0 and 1 in ppowiedz and quote keeps adverb and recipient', async () => {
+test('do case-insensitivity and lowercase-only adverb prefix match in ppowiedz and quote', async () => {
   const eng = await getEng();
   const send = await getSend();
   const { deps } = makeDeps(eng);
-  for (const [args, prefix, adv, rec] of [
-    ['ppowiedz DO karczmarza tresc', 'ppowiedz do karczmarza ', null, 'do karczmarza'],
-    ['ppowiedz Wesolo DO karczmarza tresc', 'ppowiedz Wesolo do karczmarza ', 'Wesolo', 'do karczmarza'],
-    ['" Wesolo Do karczmarza tresc', '" Wesolo do karczmarza ', 'Wesolo', 'do karczmarza'],
+  for (const [args, prefix, adv, rec, body] of [
+    ['ppowiedz DO karczmarza tresc', 'ppowiedz do karczmarza ', null, 'do karczmarza', 'tresc'],
+    ['ppowiedz wesolo DO karczmarza tresc', 'ppowiedz wesolo do karczmarza ', 'wesolo', 'do karczmarza', 'tresc'],
+    ['" wesolo Do karczmarza tresc', '" wesolo do karczmarza ', 'wesolo', 'do karczmarza', 'tresc'],
+    ['ppowiedz Wesolo DO karczmarza tresc', 'ppowiedz ', null, null, 'Wesolo DO karczmarza tresc'],
+    ['" Wesolo Do karczmarza tresc', '" ', null, null, 'Wesolo Do karczmarza tresc'],
   ]) {
     const d = send.decideSend(args, 'open', deps);
     assert.equal(d.kind, 'game', args);
-    assert.equal(d.adverb, adv);
-    assert.equal(d.recipient, rec);
-    assert.equal(decodeTail(eng, d.command, prefix).dec.text, 'tresc');
+    assert.equal(d.adverb, adv, args);
+    assert.equal(d.recipient, rec, args);
+    assert.equal(d.text, body, args);
+    assert.equal(decodeTail(eng, d.command, prefix).dec.text, body, args);
   }
 });

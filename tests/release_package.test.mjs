@@ -72,7 +72,7 @@ test('zip has flat root plugin.json and exact runtime files, and bundles in simu
     assert.ok(names.includes('index.ts'));
     assert.ok(names.includes('LICENSE'));
     assert.ok(names.includes('THIRD-PARTY-NOTICES.md'));
-    assert.equal(names.filter(n => n.startsWith('vendor/') && n.endsWith('.js')).length, 12);
+    assert.equal(names.filter(n => n.startsWith('vendor/') && n.endsWith('.js')).length, 15);
     assert.ok(!names.some(n => n.includes('node_modules') || n.startsWith('.') || n.startsWith('tests/') || n.includes('..')));
     const expectedTs = fs.readdirSync(path.join(root, 'src')).filter(f => f.endsWith('.ts')).sort().map(f => `src/${f}`);
     assert.deepEqual(names.filter(n => n.startsWith('src/')), expectedTs);

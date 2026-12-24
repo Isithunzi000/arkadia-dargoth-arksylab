@@ -17,7 +17,7 @@ function readNotes() {
 test('notatki techniczne wskazuja archiwum dokladnie tagu z LIBRARY-PIN.json', () => {
   const n = readNotes();
   const pin = JSON.parse(fs.readFileSync(path.join(root, 'LIBRARY-PIN.json'), 'utf8')).library;
-  assert.equal(pin.tag, 'v1.2.0');
+  assert.equal(pin.tag, 'v1.3.0');
   assert.ok(n.includes(pin.tag), 'notatki podaja tag biblioteki z pinu');
   assert.ok(n.includes(pin.commit), 'notatki podaja commit biblioteki z pinu');
   assert.ok(n.includes(pin.tarball), `notatki powinny zawierac adres archiwum ${pin.tarball}`);
@@ -39,7 +39,7 @@ test('notatki techniczne nie opisuja usunietego gagu/learnera ani starego ukladu
 test('notatki techniczne opisuja aktualny kod, paczke arksylab.zip, wymog skryptow katalogu i wynik live 1.0.10', () => {
   const n = readNotes();
   for (const s of [
-    'createOdmianaReader', 'registerOdmienPassiveTrigger', 'matchTargetByStem', 'wordsMatch',
+    'createOdmianaReader', 'registerOdmienPassiveTrigger', 'matchTargetByStem', 'wordsMatch', 'parseSpeechFrame', 'matchAdverbPrefix', 'pickTarget',
     'arksylab.zip', 'parse_zip_name', '58/58', 'sync_release_zip.mjs', 'main/releases/{zip}',
   ]) {
     assert.ok(n.includes(s), 'brak w notatkach technicznych: ' + s);

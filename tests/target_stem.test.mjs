@@ -55,12 +55,12 @@ test('rdzenie: wielowyrazowy odmieniony opis z pokoju dobierany na zimnym cache 
   assert.equal(sent.length, 0, 'decideSend nigdy samo nie wysyla komend do gry');
 });
 
-test('rdzenie: zachowuje oryginalna pisownie, wielkosci liter i odstepy w wycinku celu', async () => {
+test('rdzenie: zachowuje pisownie gracza i skleja wyrazy spanu pojedyncza spacja', async () => {
   const send = await getSend();
   const { deps } = makeDeps({ objects: [{ num: 2, desc: 'wielkouchy cichy elf' }] });
   const r = send.decideSend('szepnij Wielkouchemu  cichemu Elfowi   halo swiat', 'open', deps);
   assert.equal(r.kind, 'game');
-  assert.equal(r.recipient, 'Wielkouchemu  cichemu Elfowi');
+  assert.equal(r.recipient, 'Wielkouchemu cichemu Elfowi');
   assert.equal(r.text, 'halo swiat');
 });
 

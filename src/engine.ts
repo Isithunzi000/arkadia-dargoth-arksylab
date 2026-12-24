@@ -1,4 +1,4 @@
-// Typed boundary over vendored arksylab-js 1.2.0 (pure functions, no I/O).
+// Typed boundary over vendored arksylab-js 1.3.0 (pure functions, no I/O).
 // Only this file imports from vendor/; the rest of the plugin imports engine.
 import * as vendor from '../vendor/index.js';
 
@@ -28,6 +28,10 @@ export interface ArkadiaProfile {
   charInfoSource: { type: string; request?: string; command?: string; gag?: boolean };
   locale: string;
   adverbCarriers: readonly string[];
+  adverbs?: readonly string[];
+  adverbMinAbbrLength?: number;
+  adverbNoneToken?: string | null;
+  adverbOptionalCarriers?: readonly string[];
   widthControl: {
     gmcpPackage: string;
     field: string;
@@ -61,6 +65,29 @@ export interface CodecApi {
   processLine(line: string, opts?: { key?: Uint8Array | null; defaultDialectId?: number }): ProcessLineResult;
   buildSpeechMarker(mode: 'open' | 'keyed', dialectId: number | undefined): string;
 }
+
+export interface AdverbMatchResult {
+  consumed: number;
+  phrase: string;
+}
+
+export interface SpeechFrameResult {
+  mode: string;
+  carrier: string;
+  adverb: string;
+  text: string;
+  preferCase: string;
+  recipientPrefix: string;
+  token: string;
+  reason: string;
+}
+
+export interface PickTargetDeps {
+  getObjects(): unknown[];
+  getOdmianaForms?(lowerBase: string): { cases?: Record<string, string>; keywords?: string[] } | undefined;
+}
+
+export type TargetPickResult = { target: string; content: string } | { error: string };
 
 export interface CheckSendArgs {
   profile: ArkadiaProfile;
@@ -130,6 +157,11 @@ export interface EngineExports {
   createCodec(opts: { tables: SyllableTables; profile: ArkadiaProfile }): CodecApi;
   checkSend(args: CheckSendArgs): CheckSendResult;
   checkCarrier(profile: ArkadiaProfile, token: string): { ok: true; carrier: string } | { ok: false; code: string; token: string; valid: string };
+  matchAdverbPrefix(profile: ArkadiaProfile, tokens: readonly string[]): AdverbMatchResult;
+  parseSpeechFrame(profile: ArkadiaProfile, argsText: string): SpeechFrameResult;
+  pickTarget(text: string, preferCase: string, allowSingleWordFallback: boolean, deps: PickTargetDeps, options?: { allowShortcuts?: boolean }): TargetPickResult;
+  wordsMatch(typed: string, base: string): boolean;
+  adjectiveWordsMatch(typed: string, base: string): boolean;
   buildSendLine(args: BuildSendLineArgs): string;
   parseColorsArgs(tokens: string[]): ColorsAction;
   parseWidthArgs(tokens: string[]): WidthCommandAction;
