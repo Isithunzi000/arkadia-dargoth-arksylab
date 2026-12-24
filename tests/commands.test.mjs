@@ -119,10 +119,15 @@ test('dialect/dialekt auto and 8 GMCP nominatives and unknown dialect error', as
   assert.equal(state.dialectId, 2);
   assert.equal(env.printed[env.printed.length - 1], eng.engine.translate('dialect.set', { dialect: 'gnom' }, 'pl'));
 
+  const beforeAutoLen = env.printed.length;
   run('dialekt auto');
   assert.equal(s.dialectAutoCalls, 1);
   assert.equal(state.dialectMode, 'auto');
-  assert.equal(env.printed[env.printed.length - 1], eng.engine.translate('dialect.auto', { dialect: state.dialectName }, 'pl'));
+  assert.equal(env.printed.length, beforeAutoLen, 'auto branch delegates messages to dialectAuto controller and prints nothing itself');
+  run('dialekt');
+  run('dialekt auto');
+  assert.equal(s.dialectAutoCalls, 3);
+  assert.equal(env.printed.length, beforeAutoLen, 'bare /arksylab dialect command also prints nothing itself');
 
   run('dialekt smok');
   assert.equal(env.printed[env.printed.length - 1], eng.engine.translate('error.unknownDialect', { valid: deps.validDialectsText || 'auto, czlowiek, elf, polelf, ogr, gnom, krasnolud, halfling, mutant' }, 'pl'));
@@ -204,4 +209,32 @@ test('status line has all 4 params, delegates width status and pomoc prints buil
   const lastTwo = env.printed.slice(-2);
   assert.deepEqual(lastTwo, [eng.engine.translate('help.short', {}, 'pl'), eng.engine.translate('help.short', {}, 'pl')]);
   assertCleanOutput(eng, env.printed, ['HasloDoTestuStatusu']);
+});
+
+test('dialekt auto command adds zero extra lines on top of controller output and never mentions auto label text', async () => {
+  const { createDialectAutoController } = await import('../src/dialectAuto.ts');
+  const sm = await getStateMod();
+  const cm = await getCmd();
+  const s = await setup();
+  const env = makeEnv();
+  const state = sm.createCharacterState({ api: env.api, deriveKeyFn: () => new Uint8Array(32).fill(1) });
+  const timers = new Map();
+  let nextT = 1;
+  const clock = { setTimeout: (fn, ms) => { const id = nextT++; timers.set(id, fn); return id; }, clearTimeout: id => timers.delete(id) };
+  let mirrorRace = 'elf';
+  const ctrl = createDialectAutoController({
+    api: env.api, state, clock,
+    getMirrorRace: () => mirrorRace,
+    bridge: { request() { return true; } },
+  });
+  const deps = { ...s.deps, api: env.api, state: { ...s.deps.state, dialectName: state.dialectName, dialectMode: state.dialectMode }, onDialectAuto: () => ctrl.requestAuto() };
+  cm.runPluginCommand('dialekt auto', deps);
+  assert.deepEqual(env.printed, [s.eng.engine.translate('dialect.set', { dialect: 'elf' }, 'pl')], 'known mirror prints exactly one dialect.set from controller');
+
+  mirrorRace = undefined;
+  env.printed.length = 0;
+  cm.runPluginCommand('dialekt auto', deps);
+  assert.deepEqual(env.printed, [], 'unknown mirror prints no pending notice from command or controller immediately');
+  ctrl.destroy();
+  state.dispose();
 });

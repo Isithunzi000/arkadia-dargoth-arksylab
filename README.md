@@ -5,7 +5,7 @@ Kamuflaż mowy w sylaby dla klienta Dargoth w grze Arkadia. Wtyczka zamienia Two
 - `as` — tryb otwarty: kamuflaż bez hasła. Odczyta go każdy, kto ma wtyczkę.
 - `ash` — tryb z hasłem: szyfrowany. Odczyta go tylko osoba ze wspólnym hasłem.
 
-Osoby bez wtyczki widzą w grze same sylaby przy obu trybach. Ustawienia są zapisywane osobno dla każdej postaci. Wersja: **1.0.12**.
+Osoby bez wtyczki widzą w grze same sylaby przy obu trybach. Ustawienia są zapisywane osobno dla każdej postaci.
 
 ## Instalacja
 
@@ -71,7 +71,7 @@ Polecenia z tabeli wpisuj z prefiksem `/arksylab`. Są lokalne — nie trafiają
 
 Pełna pomoc z grą jest też pod `/arksylab pomoc`.
 
-- **Dialekt:** do ręcznego wyboru masz `czlowiek`, `elf`, `polelf`, `ogr`, `gnom`, `krasnolud`, `halfling`, `mutant`. `auto` dobiera dialekt do rasy postaci (gdy rasa nieznana — na razie `czlowiek` i krótki komunikat). Ręczny wybór zawsze wygrywa z `auto`.
+- **Dialekt:** `czlowiek`, `elf`, `polelf`, `ogr`, `gnom`, `krasnolud`, `halfling`, `mutant` lub `auto`. Ustawienie daje `Ustawiono dialekt: <nazwa>.`; nieudane auto po 3 s daje `Auto dialekt niedostepne; fallback: czlowiek.` i `czlowiek` (kolejne próby też drukują). Późna rasa zmienia dialekt tylko przy zmianie jego numeru. Ręczny wybór wygrywa — z gry go nie rusza ani nie drukuje w tle.
 - **Kolory:** domyślne `#35c4ff` (otwarty) i `#b48cff` (hasłowy). Okno „ArkSylab — kolory” otworzysz też z menu `⋯` pod pozycją „Kolory mowy”. Ma pola wyboru, kody `#rrggbb` i podgląd; poprawny kod zapisuje się od razu.
 - **Podgląd echa (`echo`):** `on` (domyślnie) pokazuje surową linię z sylabami i pod nią odkodowaną. `echo off` daje jedną odkodowaną, samo `echo` pokazuje stan. Niedekodowane raz. Własne odbitki wymagają serwerowego `echo +` — lokalne ustawienie go nie zmienia.
 - **Szerokość ekranu:** szerokość inna niż 0 łamie długie sylaby na kilka linii i psuje ich odczyt. Domyślne `auto` ustawia raz na sesję `opcje szerokosc 0`, pamiętając pierwotną wartość. `szerokosc reset` wyłącza to i przywraca pierwotną szerokość, jeśli była zapisana. Twoich ręcznych zmian szerokości w sesji wtyczka nie cofa, tylko ostrzega o łamaniu linii. Gdy nie odczyta początkowej szerokości, niczego nie zmienia.

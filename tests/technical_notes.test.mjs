@@ -48,10 +48,10 @@ test('notatki techniczne opisuja aktualny kod, paczke arksylab.zip, wymog skrypt
   assert.ok(n.includes(TARGET_REFUSAL_MSG), 'notatki cytuja komunikat odmowy celu');
 });
 
-test('README Dargoth zachowuje aktualna paczke, wersje i brak tla odmien', () => {
+test('README Dargoth zachowuje aktualna paczke, brak numeru wersji i brak tla odmien', () => {
   const r = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
   const pj = JSON.parse(fs.readFileSync(path.join(root, 'plugin.json'), 'utf8'));
-  assert.ok(r.includes(`Wersja: **${pj.version}**`), 'README wersja zgodna z plugin.json');
+  assert.ok(!r.includes(`Wersja: **${pj.version}**`) && !r.includes(pj.version), 'README nie zawiera numeru wersji');
   assert.ok(r.includes('releases/latest/download/arksylab.zip'), 'README linkuje arksylab.zip');
   assert.ok(!r.includes('releases/latest/download/arksylab-dargoth-'), 'brak linku z wersja w nazwie');
   assert.ok(/wtyczka nigdy nie pyta sama o odmiany/i.test(r) || /nigdy sama nie pyta/i.test(r), 'README potwierdza brak zapytan w tle');

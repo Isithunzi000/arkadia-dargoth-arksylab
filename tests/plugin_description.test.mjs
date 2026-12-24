@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const EXPECTED_DESCRIPTION = 'Sylabowy kamuflaż mowy w kliencie Dargoth: tryb otwarty i z hasłem (alias /arksylab pomoc)';
-const EXPECTED_VERSION = '1.0.12';
+const EXPECTED_VERSION = '1.0.13';
 
 function makeProbeApi() {
   const mkApi = () => {
@@ -42,7 +42,7 @@ test('opis wtyczki wskazuje alias /arksylab pomoc i jest identyczny w plugin.jso
   await mod.destroy();
 });
 
-test('wersja 1.0.12 jest spojna w manifestach, lockfile, README i notatkach technicznych', () => {
+test('wersja 1.0.13 jest spojna w manifestach, lockfile i notatkach, a README nie podaje numeru wersji', () => {
   assert.equal(readJson('plugin.json').version, EXPECTED_VERSION);
   assert.equal(readJson('plugin.json').metadata.version, EXPECTED_VERSION);
   assert.equal(readJson('package.json').version, EXPECTED_VERSION);
@@ -50,7 +50,7 @@ test('wersja 1.0.12 jest spojna w manifestach, lockfile, README i notatkach tech
   assert.equal(readJson('package-lock.json').packages[''].version, EXPECTED_VERSION);
 
   const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
-  assert.ok(readme.includes(`Wersja: **${EXPECTED_VERSION}**.`), 'README podaje wersje ' + EXPECTED_VERSION);
+  assert.ok(!readme.includes(EXPECTED_VERSION) && !readme.includes('Wersja:'), 'README nie podaje numeru wersji');
   assert.ok(readme.includes('releases/latest/download/arksylab.zip'), 'README linkuje stala paczke arksylab.zip');
   assert.ok(readme.includes('/arksylab pomoc'), 'README wskazuje komende pomocy');
 

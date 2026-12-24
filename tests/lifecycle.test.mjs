@@ -173,8 +173,8 @@ test('full plugin init registers all subsystems, is idempotent on repeated init 
 
     const info1 = await mod.init(m.api);
     assert.equal(info1.name, 'ArkSylab');
-    assert.equal(info1.version, '1.0.12');
-    assert.equal(mod.PLUGIN_VERSION, '1.0.12');
+    assert.equal(info1.version, '1.0.13');
+    assert.equal(mod.PLUGIN_VERSION, '1.0.13');
     assert.equal(mod.stableId, 'arksylab');
     const c1 = m.counts();
     assert.ok(c1.triggers >= 2, `speech + odmien triggers registered: ${JSON.stringify(c1)}`);

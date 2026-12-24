@@ -16,11 +16,12 @@ function h2Headings(readme) {
   return readme.split('\n').filter(l => l.startsWith('## ')).map(l => l.slice(3).trim());
 }
 
-test('README documents current version, Polish subcommand names only and every carrier', async () => {
+test('README has no version number, documents Polish subcommand names only and every carrier', async () => {
   const eng = await getEng();
   const readme = readReadme();
   const manifest = JSON.parse(fs.readFileSync(path.join(root, 'plugin.json'), 'utf8'));
-  assert.ok(readme.includes(manifest.version), `README states current version ${manifest.version}`);
+  assert.ok(!readme.includes(manifest.version), `README must not state version ${manifest.version}`);
+  assert.ok(!readme.includes('Wersja:'), 'README must not contain Wersja: line');
 
   const plNames = new Set(Object.values(eng.engine.COMMAND_NAMES.pl));
   const enNames = new Set(Object.values(eng.engine.COMMAND_NAMES.en));
