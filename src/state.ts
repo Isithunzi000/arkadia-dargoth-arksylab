@@ -37,7 +37,7 @@ export function createCharacterState(deps: CharacterStateDeps) {
   let passphrase = '';
   let keyCache: Uint8Array | null = null;
   let colors: ColorPair = { ...profile.defaultColors };
-  let echoEnabled = false;
+  let echoEnabled = true;
   let dialectMode: 'auto' | 'manual' = 'auto';
   let manualRace: string | null = null;
   let learnedRace: string | null = null;
@@ -78,7 +78,7 @@ export function createCharacterState(deps: CharacterStateDeps) {
 
   function loadFromStorage(): void {
     wipeKey();
-    echoEnabled = store.get<boolean>(STORAGE_KEYS.echo, false) === true;
+    echoEnabled = store.get<boolean>(STORAGE_KEYS.echo, true) === true;
     const p = store.get(STORAGE_KEYS.passphrase, '');
     passphrase = typeof p === 'string' ? p : '';
 

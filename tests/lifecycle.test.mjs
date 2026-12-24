@@ -173,8 +173,8 @@ test('full plugin init registers all subsystems, is idempotent on repeated init 
 
     const info1 = await mod.init(m.api);
     assert.equal(info1.name, 'ArkSylab');
-    assert.equal(info1.version, '1.0.11');
-    assert.equal(mod.PLUGIN_VERSION, '1.0.11');
+    assert.equal(info1.version, '1.0.12');
+    assert.equal(mod.PLUGIN_VERSION, '1.0.12');
     assert.equal(mod.stableId, 'arksylab');
     const c1 = m.counts();
     assert.ok(c1.triggers >= 2, `speech + odmien triggers registered: ${JSON.stringify(c1)}`);
@@ -206,6 +206,7 @@ test('end-to-end through plugin hooks and triggers: passphrase, open/keyed sends
   globalThis.client = { sendGmcp() {} };
   try {
     await mod.init(m.api);
+    m.userType('/arksylab echo off'); // test sprawdza sciezke ogolna w trybie jednej linii
 
     // Set passphrase via command hook; never reaches game transport
     const t0 = m.transport.length;
@@ -352,24 +353,30 @@ test('echo on/off przez pelny init pluginu: surowa linia przed odkodowana przy o
     assert.ok(dec && dec.text === 'proba echa');
 
     m.userType('/arksylab echo');
-    assert.ok(m.printed.some((t) => t.includes('off')));
-
-    m.userType('/arksylab echo on');
-    assert.equal(m.printed.at(-1).includes('on'), true);
+    assert.ok(m.printed.at(-1).includes('on'), 'poczatkowy stan echo to domyslne on');
     const rawLine = `Mowisz: ${wire}`;
-    const onRes = m.fireLine(rawLine, 'comm');
-    assert.equal(onRes.gagged, false);
-    assert.ok(onRes.text.startsWith(rawLine + '\nMowisz: w ArkSylab dialekt '), 'surowa linia potem odkodowana: ' + JSON.stringify(onRes.text));
-    assert.ok(onRes.text.endsWith(': proba echa'), 'marker z nazwa dialektu: ' + onRes.text);
+    const defRes = m.fireLine(rawLine, 'comm');
+    assert.equal(defRes.gagged, false);
+    assert.ok(defRes.text.startsWith(rawLine + '\nMowisz: w ArkSylab dialekt '), 'domyslne on pokazuje surowa linie i pod nia odkodowana: ' + JSON.stringify(defRes.text));
+    assert.ok(defRes.text.endsWith(': proba echa'));
 
     m.userType('/arksylab echo off');
     const offRes = m.fireLine(rawLine, 'comm');
     assert.equal(offRes.text.includes('\n'), false, 'przy off brak dodatkowej linii');
     assert.ok(offRes.text.endsWith(': proba echa'));
 
+    m.userType('/arksylab echo on');
+    assert.equal(m.printed.at(-1).includes('on'), true);
+    const onRes = m.fireLine(rawLine, 'comm');
+    assert.ok(onRes.text.startsWith(rawLine + '\nMowisz: w ArkSylab dialekt '), 'jawne echo on przywraca surowa i odkodowana');
+    m.userType('/arksylab echo off');
+
     m.switchChar('postaćB');
     const bRes = m.fireLine(rawLine, 'comm');
-    assert.equal(bRes.text.includes('\n'), false, 'echo jest per postać — B ma domyslne off');
+    assert.ok(bRes.text.startsWith(rawLine + '\n'), 'echo jest per postać — B ma domyslne on mimo zapisanej off u postaci A: ' + JSON.stringify(bRes.text));
+    m.switchChar('postaćA');
+    const aBack = m.fireLine(rawLine, 'comm');
+    assert.equal(aBack.text.includes('\n'), false, 'powrot do A przywraca jawnie zapisane echo off');
   } finally {
     await mod.destroy();
   }

@@ -77,14 +77,14 @@ test('README is free of technical jargon and test-lab recommendations', () => {
   }
 });
 
-test('README documents installation methods neutrally without catalog claims', () => {
+test('README documents installation methods including Dargoth plugin catalog neutrally', () => {
   const readme = readReadme();
   assert.ok(readme.includes('Importuj ZIP'), 'README documents ZIP import');
   assert.ok(readme.includes('Z adresu URL'), 'README documents URL method');
   assert.ok(/wklej/i.test(readme) && readme.includes('.js'), 'README documents pasting or importing .js code');
   const lower = readme.toLowerCase();
-  assert.ok(!lower.includes('marketplace') && !lower.includes('arkadia-package-publish'), 'no marketplace/publish references');
-  assert.ok(!readme.includes('Katalog'), 'README does not offer catalog install (plugin is not in catalog)');
+  assert.ok(!lower.includes('marketplace') && !lower.includes('arkadia-package-publish'), 'no internal marketplace/publish tooling references');
+  assert.ok(readme.includes('Katalog'), 'README offers installation from the Dargoth plugin catalog (ArkSylab is published)');
 });
 
 test('README contains plain security warnings and exact refusal messages', () => {

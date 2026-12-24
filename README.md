@@ -5,9 +5,13 @@ Kamuflaż mowy w sylaby dla klienta Dargoth w grze Arkadia. Wtyczka zamienia Two
 - `as` — tryb otwarty: kamuflaż bez hasła. Odczyta go każdy, kto ma wtyczkę.
 - `ash` — tryb z hasłem: szyfrowany. Odczyta go tylko osoba ze wspólnym hasłem.
 
-Osoby bez wtyczki widzą w grze same sylaby przy obu trybach. Ustawienia są zapisywane osobno dla każdej postaci. Wersja: **1.0.11**.
+Osoby bez wtyczki widzą w grze same sylaby przy obu trybach. Ustawienia są zapisywane osobno dla każdej postaci. Wersja: **1.0.12**.
 
 ## Instalacja
+
+### Z Katalogu
+
+W kliencie wejdź w **Wtyczki** → zakładka **Katalog**, wybierz ArkSylab i zainstaluj. Nowsze wydania z Katalogu aktualizujesz w tej samej zakładce. Nie instaluj obok drugiej kopii z ZIP ani z URL.
 
 ### Z paczki ZIP
 
@@ -22,9 +26,9 @@ Osoby bez wtyczki widzą w grze same sylaby przy obu trybach. Ustawienia są zap
 
 ### Aktualizacja
 
-- Z adresu URL — klient pobiera kod z tego adresu przy uruchomieniu.
-- Z paczki ZIP — ręcznie: usuń stary wpis ArkSylaba w **Wtyczki** (ponowny import tworzy nowy wpis zamiast nadpisać stary) i zaimportuj nową paczkę.
-- Używaj tylko jednej kopii ArkSylaba naraz — dwie kopie odpowiadają dwa razy na te same linie.
+- Katalog i adres URL aktualizują się same.
+- Paczkę ZIP wymień ręcznie: usuń stary wpis ArkSylaba w **Wtyczki** (ponowny import tworzy drugi wpis) i zaimportuj nowy.
+- Używaj tylko jednej kopii naraz — dwie kopie kodują i odbierają mowę dwa razy.
 
 ## Wysyłka i odbiór
 
@@ -69,7 +73,7 @@ Pełna pomoc z grą jest też pod `/arksylab pomoc`.
 
 - **Dialekt:** do ręcznego wyboru masz `czlowiek`, `elf`, `polelf`, `ogr`, `gnom`, `krasnolud`, `halfling`, `mutant`. `auto` dobiera dialekt do rasy postaci (gdy rasa nieznana — na razie `czlowiek` i krótki komunikat). Ręczny wybór zawsze wygrywa z `auto`.
 - **Kolory:** domyślne `#35c4ff` (otwarty) i `#b48cff` (hasłowy). Okno „ArkSylab — kolory” otworzysz też z menu `⋯` pod pozycją „Kolory mowy”. Ma pola wyboru, kody `#rrggbb` i podgląd; poprawny kod zapisuje się od razu.
-- **Podgląd echa (`echo`):** `off` (domyślnie) pokazuje jedną linię odkodowaną. `echo on` pokazuje dla każdej zdekodowanej wypowiedzi dwie linie: surową z sylabami z serwera i pod nią odkodowaną. Niedekodowane linie pojawiają się raz. Własne odbitki wymagają serwerowego `echo +` — ustawienie lokalne nie zmienia opcji gry.
+- **Podgląd echa (`echo`):** `on` (domyślnie) pokazuje surową linię z sylabami i pod nią odkodowaną. `echo off` daje jedną odkodowaną, samo `echo` pokazuje stan. Niedekodowane raz. Własne odbitki wymagają serwerowego `echo +` — lokalne ustawienie go nie zmienia.
 - **Szerokość ekranu:** szerokość inna niż 0 łamie długie sylaby na kilka linii i psuje ich odczyt. Domyślne `auto` ustawia raz na sesję `opcje szerokosc 0`, pamiętając pierwotną wartość. `szerokosc reset` wyłącza to i przywraca pierwotną szerokość, jeśli była zapisana. Twoich ręcznych zmian szerokości w sesji wtyczka nie cofa, tylko ostrzega o łamaniu linii. Gdy nie odczyta początkowej szerokości, niczego nie zmienia.
 - **Bez zapytań w tle i ukrywania:** wtyczka nigdy nie pyta sama o odmiany i niczego nie chowa na ekranie. Jeśli ręcznie wpiszesz w grze `odmien` (np. dla długich słów rozpoznawanych spoza opisu w pokoju), zapamięta pełną tabelę w pamięci na czas sesji tej postaci. Twoje ręczne `odmien` widać w całości.
 

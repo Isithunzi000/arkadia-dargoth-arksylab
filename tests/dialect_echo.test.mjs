@@ -110,7 +110,7 @@ test('rewriteSpeechLine echo on: bufor zawiera najpierw surowa linie, potem \n i
   assert.equal(passLine.text, 'Mowisz: zwykle slowa');
 });
 
-test('state Dargoth: echo domyslnie false, persystencja w storage.character i reload przy character.onChange', () => {
+test('state Dargoth: echo domyslnie true dla niezapisanego klucza, zapisany off wygrywa, reload przy character.onChange', () => {
   let current = 'A';
   const bags = { A: new Map(), B: new Map() };
   const listeners = new Set();
@@ -127,19 +127,22 @@ test('state Dargoth: echo domyslnie false, persystencja w storage.character i re
   };
   const st = createCharacterState({ api: fakeApi, deriveKeyFn: () => new Uint8Array(32).fill(1) });
   assert.equal(STORAGE_KEYS.echo, 'echo');
+  assert.equal(st.echo, true, 'nowa postac bez zapisanego klucza echo ma domyslne true');
+  assert.equal(bags.A.has('echo'), false, 'sam odczyt domyslnego nie zapisuje klucza echo w storage');
+
+  st.setEcho(false);
   assert.equal(st.echo, false);
-  st.setEcho(true);
-  assert.equal(st.echo, true);
-  assert.equal(bags.A.get('echo'), true);
+  assert.equal(bags.A.get('echo'), false);
 
   current = 'B';
   for (const fn of [...listeners]) fn();
-  assert.equal(st.echo, false, 'postać B ma domyslne false');
+  assert.equal(st.echo, true, 'postac B bez wlasnego zapisu ma domyslne true i nie dziedziczy off z A');
 
   st.setEcho(true);
+  assert.equal(bags.B.get('echo'), true);
   current = 'A';
   for (const fn of [...listeners]) fn();
-  assert.equal(st.echo, true, 'powrot do A przywraca zapisane echo');
+  assert.equal(st.echo, false, 'powrot do A przywraca jawnie zapisane off mimo domyslnego true');
 });
 
 test('commands Dargoth: /arksylab echo status/on/off/blad, wiersz w status i pomoc', () => {
@@ -159,7 +162,9 @@ test('commands Dargoth: /arksylab echo status/on/off/blad, wiersz w status i pom
   };
 
   runPluginCommand('echo', deps);
-  assert.ok(printed.at(-1).includes('off'));
+  assert.ok(printed.at(-1).includes('on'), 'bez argumentu pokazuje domyslny stan on');
+  runPluginCommand('echo off', deps);
+  assert.equal(st.echo, false, 'echo off ustawia off');
   runPluginCommand('echo on', deps);
   assert.equal(st.echo, true);
   runPluginCommand('status', deps);
